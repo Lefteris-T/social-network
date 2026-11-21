@@ -15,35 +15,17 @@ A small Facebook for the Zone01 project [`social-network`](https://github.com/01
 
 > **In short**
 > - **Status:** in development. The commands below work from issue #1 on. The demo logins work from #4 on.
-> - Start: `./scripts/docker.sh`, then open `http://localhost:3000`.
+> - Start: `./scripts/docker.sh`, then open [http://localhost:3000](http://localhost:3000).
 > - Progress: the [milestones on Gitea](https://platform.zone01.gr/git/hmim/social-network/milestones). The work order is in [MILESTONES.md](docs/MILESTONES.md).
 
-## Overview
+### Stack
 
-| Area | What users do |
-|---|---|
-| Profiles | Register, log in, and choose a public or a private profile. |
-| Followers | Follow people. A private profile needs an accepted request. |
-| Posts | Write posts and comments with an image or a GIF. Each post has a privacy level. |
-| Groups | Create and join groups. Plan events and answer Going or Not going. |
-| Chat | Send private and group messages in real time, with emojis. |
-| Notifications | See requests, invitations and new events on every page. |
-| Bonus | GitHub login, a build script and a demo seed. |
+- **Backend:** Go (`net/http`), SQLite with golang-migrate, gorilla/websocket, bcrypt.
+- **Frontend:** Vue 3, Quasar 2 with Vite, Vue Router, Pinia.
+- **Web server:** Caddy, inside the `frontend` container.
+- **Run:** Docker Compose. On lab PCs, rootless Podman.
 
-## Stack
-
-| Part | Technology |
-|---|---|
-| Backend | Go (`net/http`), SQLite with golang-migrate, gorilla/websocket, bcrypt |
-| Frontend | Vue 3, Quasar 2 with Vite, Vue Router, Pinia |
-| Web server | Caddy, inside the `frontend` container |
-| Run | Docker Compose. On lab PCs, rootless Podman. |
-
-> **What is Caddy?**
-> A small web server, written in Go. In the `frontend` container it does three things:
-> - It serves the built Vue files.
-> - It forwards `/api` and `/ws` to the Go server in `backend`.
-> - A refresh on a page such as `/profile/1` opens the Vue app again.
+**Caddy** is a small web server, written in Go. In the `frontend` container, it serves the built Vue files. It forwards `/api` and `/ws` to the Go server in `backend`. When you refresh a page such as `/profile/1`, it sends the Vue app again, not a 404.
 
 ## Installation
 
@@ -111,26 +93,25 @@ Every audit question, step by step: [audit-walkthrough.md](docs/audit-walkthroug
 
 From issue #4 on. All three have the password `password123`.
 
-| Email | Profile |
-|---|---|
-| `helen@test.com` | public |
-| `kostas@test.com` | private |
-| `lefteris@test.com` | private |
+- `helen@test.com`: public profile.
+- `kostas@test.com`: private profile.
+- `lefteris@test.com`: private profile.
 
 ## Git workflow
 
-One issue, one branch: `git switch dev && git pull && git switch -c <username>/<n>`. Open a pull request to `dev`, with `Closes #<n>`. Only `hmim` merges, fast-forward only.
+1. One issue, one branch: `git switch dev && git pull && git switch -c <username>/<n>`. 
+2. Make one commit per new file. A change to a shared file, such as `routes.go`, goes in the commit of the file it connects.
+3. Commit format: `<type>(<scope>): add <file>`
+4. Open a pull request to `dev`, with `Closes #<n>`.
 
 ## Documentation
 
-| File | What it has |
-|---|---|
-| [PRD.md](docs/PRD.md) | What we build, the routes and the rules |
-| [MILESTONES.md](docs/MILESTONES.md) | The 4 milestones and the 12 issues |
-| [audit-walkthrough.md](docs/audit-walkthrough.md) | Every audit question, step by step (draft) |
-| [audit-board.html](docs/boards/audit-board.html) | The offline Audit Board |
-| [xtras-board.html](docs/boards/xtras-board.html) | The offline Xtras Board |
-| [resources/](docs/resources/) | Background: the plan in Greek, the subject, the good-practices, the errors and edge cases, the audit and the lab PC |
+- [PRD.md](docs/PRD.md): what we build, the routes and the rules.
+- [MILESTONES.md](docs/MILESTONES.md): the 4 milestones and the 12 issues.
+- [audit-walkthrough.md](docs/audit-walkthrough.md): every audit question, step by step (draft).
+- [audit-board.html](docs/boards/audit-board.html): the offline Audit Board.
+- [xtras-board.html](docs/boards/xtras-board.html): the offline Xtras Board.
+- [resources/](docs/resources/): the plan in Greek, the subject, the good-practices, the errors and edge cases, the audit and the lab PC.
 
 ## Team
 
