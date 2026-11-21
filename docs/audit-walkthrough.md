@@ -1,8 +1,8 @@
 # Audit walkthrough — social-network
 
-Every audit question, in an order you can run from start to end, with what you should see. Run it on a lab PC before the release (#12), and again after every fix.
+Every audit question, in an order you can run from start to end, with what you should see. Run it on a lab PC before the release (#13), and again after every fix.
 
-**Draft.** This version uses four new test accounts. #12 rewrites it for the three demo accounts (helen, kostas, lefteris), from a run of the real app on a lab PC.
+**Draft.** This version uses four new test accounts. #13 rewrites it for the three demo accounts (helen, kostas, lefteris), from a run of the real app on a lab PC.
 
 > **In short**
 >
@@ -202,7 +202,7 @@ These are in the subject ([`intra.md`](resources/intra.md)) but no audit questio
 
 ## 13. Our extras, not audited
 
-We built these on top of the subject. They are not audit questions, but a broken one looks bad. The **Xtras Board** (#12) tests them step by step, with the ★ rows of [`edge-cases.md`](resources/edge-cases.md). Until then, use these sections:
+We built these on top of the subject. They are not audit questions, but a broken one looks bad. The **Xtras Board** (#13) tests them step by step, with the ★ rows of [`edge-cases.md`](resources/edge-cases.md). Until then, use these sections:
 
 | Extra | Where |
 |---|---|

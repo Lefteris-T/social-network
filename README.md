@@ -14,7 +14,7 @@
 A small Facebook for the Zone01 project [`social-network`](https://github.com/01-edu/public/tree/master/subjects/social-network): profiles, followers, posts, groups, events, notifications and chat.
 
 > **In short**
-> - **Status:** in development. The commands below work from issue #1 on. The demo logins work from #4 on.
+> - **Status:** in development. The commands below work from issue #1 on. The demo logins work from #5 on.
 > - Start: `./scripts/docker.sh`, then open [http://localhost:3000](http://localhost:3000).
 > - Progress: the [milestones on Gitea](https://platform.zone01.gr/git/hmim/social-network/milestones). The work order is in [MILESTONES.md](docs/MILESTONES.md).
 
@@ -30,6 +30,8 @@ A small Facebook for the Zone01 project [`social-network`](https://github.com/01
 ## Installation
 
 Install these once. Lab PCs have them already. Caddy and the `sqlite3` tool run only inside Docker.
+
+Vue, Quasar, Vite, Pinia and Vue Router need no install of their own: `npm install` in `frontend/` gets them. The Go packages download on the first `go run .`.
 
 - **Go 1.22 or newer:** [go.dev/doc/install](https://go.dev/doc/install).
 - **gcc**, for SQLite in Go: `sudo apt install build-essential`. On Windows, use WSL.
@@ -91,7 +93,7 @@ Every audit question, step by step: [audit-walkthrough.md](docs/audit-walkthroug
 
 ## Demo accounts
 
-From issue #4 on. All three have the password `password123`.
+From issue #5 on. All three have the password `password123`.
 
 - `helen@test.com`: public profile.
 - `kostas@test.com`: private profile.
@@ -107,7 +109,7 @@ From issue #4 on. All three have the password `password123`.
 ## Documentation
 
 - [PRD.md](docs/PRD.md): what we build, the routes and the rules.
-- [MILESTONES.md](docs/MILESTONES.md): the 4 milestones and the 12 issues.
+- [MILESTONES.md](docs/MILESTONES.md): the 4 milestones and the 13 issues.
 - [audit-walkthrough.md](docs/audit-walkthrough.md): every audit question, step by step (draft).
 - [audit-board.html](docs/boards/audit-board.html): the offline Audit Board.
 - [xtras-board.html](docs/boards/xtras-board.html): the offline Xtras Board.

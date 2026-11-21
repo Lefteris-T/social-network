@@ -11,7 +11,7 @@ What we build, what it must do to pass the audit, and what we do not build.
 | | |
 |---|---|
 | **Project** | 01-edu `social-network` (mandatory): [`intra.md`](resources/intra.md) |
-| **Audit** | [`audit.md`](resources/audit.md). Step by step in [`audit-walkthrough.md`](audit-walkthrough.md). Team boards, made in #12 as standalone HTML with shared online links: **Audit Board** (every audit question) and **Xtras Board** (our extras and the ★ edge cases). Links: added in #12 |
+| **Audit** | [`audit.md`](resources/audit.md). Step by step in [`audit-walkthrough.md`](audit-walkthrough.md). Team boards, made in #13 as standalone HTML with shared online links: **Audit Board** (every audit question) and **Xtras Board** (our extras and the ★ edge cases). Links: added in #13 |
 | **Plan** | [`plan.md`](resources/plan.md), in Greek, with file tree and issues |
 | **Team** | `hmim` (lead and review), `kchatzian`, `ksokos`, `ltzokas` |
 | **Stack** | Go 1.22+ · SQLite (`mattn/go-sqlite3`) · golang-migrate · `gorilla/websocket` · bcrypt · Vue 3 · Quasar 2 · Pinia · Caddy · Docker |
@@ -74,45 +74,45 @@ Long lists load in pages: `?before=<id>&limit=<n>`. The feed loads 20 posts at a
 | Method | Path | Purpose | Issue |
 |---|---|---|---|
 | GET | `/api/health` | The server is alive | #1 |
-| GET | `/api/images/{name}` | Show an uploaded image | #2 |
-| POST | `/api/register` | Create an account | #6 |
-| POST | `/api/login` | Log in with email and password | #6 |
-| POST | `/api/logout` | End this session | #6 |
-| GET | `/api/me` | The logged-in user | #6 |
-| GET | `/api/auth/{github or google}` | Start the OAuth login (bonus), and its callback | #6 |
-| GET | `/api/users` | The list of users | #7 |
-| GET | `/api/users/{id}` | A profile | #7 |
-| PUT | `/api/me/privacy` | Make my profile public or private | #7 |
-| PUT | `/api/me` | Edit my account details | #7 |
-| PUT | `/api/me/password` | Change my password. Needs the current one. | #7 |
-| DELETE | `/api/me` | Delete my account. Needs the password. | #7 |
-| POST, DELETE | `/api/users/{id}/follow` | Follow, or unfollow | #7 |
-| POST | `/api/follow-requests/{userId}/accept` or `/decline` | Answer a follow request | #7 |
-| GET | `/api/users/{id}/followers`, `/following` | The two lists | #7 |
-| GET | `/api/feed` | The feed | #8 |
-| POST | `/api/posts` | Create a post | #8 |
-| GET | `/api/users/{id}/posts` | The posts of one user | #8 |
-| GET, POST | `/api/groups/{id}/posts` | The posts of a group | #8 |
-| GET, POST | `/api/posts/{id}/comments` | Read or add comments | #8 |
-| PUT, DELETE | `/api/posts/{id}` | Edit or delete my post | #8 |
-| PUT, DELETE | `/api/comments/{id}` | Edit or delete my comment | #8 |
-| GET, POST | `/api/groups` | Browse all groups, or create one | #9 |
-| GET | `/api/groups/{id}` | One group | #9 |
-| POST | `/api/groups/{id}/invite` | Invite a user | #9 |
-| POST | `/api/groups/{id}/invitation/accept` or `/decline` | Answer an invitation | #9 |
-| POST | `/api/groups/{id}/join` | Ask to join | #9 |
-| POST | `/api/groups/{id}/requests/{userId}/accept` or `/decline` | The creator answers a request | #9 |
-| GET, POST | `/api/groups/{id}/events` | Read or create events | #9 |
-| PUT | `/api/events/{id}/response` | Going or not going | #9 |
-| DELETE | `/api/groups/{id}` | The creator deletes the group and everything in it | #9 |
-| POST | `/api/groups/{id}/leave` | A member leaves. The creator cannot (`403`): the creator deletes the group instead. | #9 |
-| GET | `/api/chats` | The chat list, newest first, with the unread count of each chat | #10 |
-| GET | `/api/chats/users/{id}/messages` | Old private messages | #10 |
-| GET | `/api/chats/groups/{id}/messages` | Old group messages | #10 |
-| POST | `/api/chats/users/{id}/read`, `/api/chats/groups/{id}/read` | Mark a chat as read | #10 |
-| PUT, DELETE | `/api/messages/{id}` | Edit or delete my message, private or group (bonus) | #10 |
-| GET | `/api/notifications` | My notifications | #11 |
-| POST | `/api/notifications/read` | Mark them as read | #11 |
+| GET | `/api/images/{name}` | Show an uploaded image | #3 |
+| POST | `/api/register` | Create an account | #7 |
+| POST | `/api/login` | Log in with email and password | #7 |
+| POST | `/api/logout` | End this session | #7 |
+| GET | `/api/me` | The logged-in user | #7 |
+| GET | `/api/auth/{github or google}` | Start the OAuth login (bonus), and its callback | #7 |
+| GET | `/api/users` | The list of users | #8 |
+| GET | `/api/users/{id}` | A profile | #8 |
+| PUT | `/api/me/privacy` | Make my profile public or private | #8 |
+| PUT | `/api/me` | Edit my account details | #8 |
+| PUT | `/api/me/password` | Change my password. Needs the current one. | #8 |
+| DELETE | `/api/me` | Delete my account. Needs the password. | #8 |
+| POST, DELETE | `/api/users/{id}/follow` | Follow, or unfollow | #8 |
+| POST | `/api/follow-requests/{userId}/accept` or `/decline` | Answer a follow request | #8 |
+| GET | `/api/users/{id}/followers`, `/following` | The two lists | #8 |
+| GET | `/api/feed` | The feed | #9 |
+| POST | `/api/posts` | Create a post | #9 |
+| GET | `/api/users/{id}/posts` | The posts of one user | #9 |
+| GET, POST | `/api/groups/{id}/posts` | The posts of a group | #9 |
+| GET, POST | `/api/posts/{id}/comments` | Read or add comments | #9 |
+| PUT, DELETE | `/api/posts/{id}` | Edit or delete my post | #9 |
+| PUT, DELETE | `/api/comments/{id}` | Edit or delete my comment | #9 |
+| GET, POST | `/api/groups` | Browse all groups, or create one | #10 |
+| GET | `/api/groups/{id}` | One group | #10 |
+| POST | `/api/groups/{id}/invite` | Invite a user | #10 |
+| POST | `/api/groups/{id}/invitation/accept` or `/decline` | Answer an invitation | #10 |
+| POST | `/api/groups/{id}/join` | Ask to join | #10 |
+| POST | `/api/groups/{id}/requests/{userId}/accept` or `/decline` | The creator answers a request | #10 |
+| GET, POST | `/api/groups/{id}/events` | Read or create events | #10 |
+| PUT | `/api/events/{id}/response` | Going or not going | #10 |
+| DELETE | `/api/groups/{id}` | The creator deletes the group and everything in it | #10 |
+| POST | `/api/groups/{id}/leave` | A member leaves. The creator cannot (`403`): the creator deletes the group instead. | #10 |
+| GET | `/api/chats` | The chat list, newest first, with the unread count of each chat | #11 |
+| GET | `/api/chats/users/{id}/messages` | Old private messages | #11 |
+| GET | `/api/chats/groups/{id}/messages` | Old group messages | #11 |
+| POST | `/api/chats/users/{id}/read`, `/api/chats/groups/{id}/read` | Mark a chat as read | #11 |
+| PUT, DELETE | `/api/messages/{id}` | Edit or delete my message, private or group (bonus) | #11 |
+| GET | `/api/notifications` | My notifications | #12 |
+| POST | `/api/notifications/read` | Mark them as read | #12 |
 
 Each issue makes its own endpoints final. The review checks them.
 
@@ -149,7 +149,7 @@ Every error is JSON:
 | `415` | The image is not JPEG, PNG or GIF. |
 | `500` | A bug on the server. The user sees "Something went wrong." The details go only to the log. |
 
-Shared helpers in `internal/app/http.go` (#2):
+Shared helpers in `internal/app/http.go` (#3):
 
 | Helper | Job |
 |---|---|
@@ -159,7 +159,7 @@ Shared helpers in `internal/app/http.go` (#2):
 | `recoverPanic` | Catch a Go panic. Answer `500` with the safe message. |
 | `notFound` | Answer an unknown `/api` path with a JSON `404`. |
 
-In the browser (`frontend/src/api.js`, #3):
+In the browser (`frontend/src/api.js`, #4):
 
 - A `401` clears the session and opens the login page. The login form itself shows its `401` as a message.
 - Form errors from `fields` appear under the matching box.
@@ -173,16 +173,16 @@ Every message is `{"type": "...", "data": {...}}`.
 
 | Type | Direction | Data | Issue |
 |---|---|---|---|
-| `error` | server → browser | `message` | #5 |
-| `notification.new` | server → browser | the new notification | #5 |
-| `notifications.read` | server → browser | none: every notification of the user is read | #11 |
-| `chat.send` | browser → server | `to` or `group_id`, `content` | #10 |
-| `chat.message` | server → browser | the saved message | #10 |
-| `chat.updated` | server → browser | the message after an edit (bonus) | #10 |
-| `chat.deleted` | server → browser | the message `id` and its chat (bonus) | #10 |
-| `chat.read` | server → browser | the chat that was read: `peer_id` or `group_id` | #10 |
-| `typing` | browser → server | `to`, `active` | #10 |
-| `typing` | server → browser | `from`, `nickname`, `active` | #10 |
+| `error` | server → browser | `message` | #6 |
+| `notification.new` | server → browser | the new notification | #6 |
+| `notifications.read` | server → browser | none: every notification of the user is read | #12 |
+| `chat.send` | browser → server | `to` or `group_id`, `content` | #11 |
+| `chat.message` | server → browser | the saved message | #11 |
+| `chat.updated` | server → browser | the message after an edit (bonus) | #11 |
+| `chat.deleted` | server → browser | the message `id` and its chat (bonus) | #11 |
+| `chat.read` | server → browser | the chat that was read: `peer_id` or `group_id` | #11 |
+| `typing` | browser → server | `to`, `active` | #11 |
+| `typing` | server → browser | `from`, `nickname`, `active` | #11 |
 
 `chat.read` goes only to the reader's own tabs. It clears the unread count in each one.
 
@@ -243,20 +243,20 @@ Rules:
 
 ## 4. Requirements
 
-Most requirements come from the subject ([`intra.md`](resources/intra.md)) and the audit ([`audit.md`](resources/audit.md)). The full list is in [`audit-walkthrough.md`](audit-walkthrough.md): every audit question and every subject requirement. #12 updates it, and creates the Audit Board and the Xtras Board for the team. This is the short version.
+Most requirements come from the subject ([`intra.md`](resources/intra.md)) and the audit ([`audit.md`](resources/audit.md)). The full list is in [`audit-walkthrough.md`](audit-walkthrough.md): every audit question and every subject requirement. #13 updates it, and creates the Audit Board and the Xtras Board for the team. This is the short version.
 
 | Area | What it covers | Source | Issue |
 |---|---|---|---|
-| Base | Allowed packages only. Server, App and Database kept apart. SQLite with migrations. Vue 3 with Quasar 2. Two Docker containers, with Caddy on port 3000. Runs on a lab PC. | Subject, audit | #1–#3 |
-| Accounts | Register, log in with email, session cookie, logout on every page, bcrypt passwords. | Subject, audit | #6 |
-| Followers and profile | Follow and unfollow. A request for private users. Accept or decline. A profile with details, posts, followers and following. Public or private. | Subject, audit | #7 |
-| Posts | Posts and comments with an image or GIF. Three privacy levels. A feed that loads 20 at a time. Comments 10 at a time (bonus). | Subject, audit. The paging is ours. | #8 |
-| Groups and events | Create, browse, invite, join request, group posts, events with going or not going. The creator deletes the group and cannot leave it. Other members can leave. | Subject, audit. Delete and leave are ours. | #9 |
-| Chat | Private chat only if one follows the other. A chat room per group. Real time. Emojis. History 10 at a time. Unread count. | Subject, audit. The paging is ours. | #10 |
-| Notifications | A bell on every page. Four kinds. Live. Mark as read. Accept or decline from the bell. | Subject, audit | #11 |
-| Bonus | GitHub or Google login. Seed migration. Unfollow popup. Privacy popup. One extra notification. Build script. | Audit | #1, #4, #6, #7 |
-| Edit and delete | Edit and delete your own posts, comments and account. Messages too, as a bonus. Only the owner can. | Ours | #7, #8, #10 |
-| Typing sign | "typing…" in private chats. Not saved. Bonus, not required. | Ours | #10 |
+| Base | Allowed packages only. Server, App and Database kept apart. SQLite with migrations. Vue 3 with Quasar 2. Two Docker containers, with Caddy on port 3000. Runs on a lab PC. | Subject, audit | #1–#4 |
+| Accounts | Register, log in with email, session cookie, logout on every page, bcrypt passwords. | Subject, audit | #7 |
+| Followers and profile | Follow and unfollow. A request for private users. Accept or decline. A profile with details, posts, followers and following. Public or private. | Subject, audit | #8 |
+| Posts | Posts and comments with an image or GIF. Three privacy levels. A feed that loads 20 at a time. Comments 10 at a time (bonus). | Subject, audit. The paging is ours. | #9 |
+| Groups and events | Create, browse, invite, join request, group posts, events with going or not going. The creator deletes the group and cannot leave it. Other members can leave. | Subject, audit. Delete and leave are ours. | #10 |
+| Chat | Private chat only if one follows the other. A chat room per group. Real time. Emojis. History 10 at a time. Unread count. | Subject, audit. The paging is ours. | #11 |
+| Notifications | A bell on every page. Four kinds. Live. Mark as read. Accept or decline from the bell. | Subject, audit | #12 |
+| Bonus | GitHub or Google login. Seed migration. Unfollow popup. Privacy popup. One extra notification. Build script. | Audit | #1, #5, #7, #8 |
+| Edit and delete | Edit and delete your own posts, comments and account. Messages too, as a bonus. Only the owner can. | Ours | #8, #9, #11 |
+| Typing sign | "typing…" in private chats. Not saved. Bonus, not required. | Ours | #11 |
 | Quality | Errors as in 3.3. Safe code: `?` in SQL, no `v-html`, WebSocket origin check, no secret in git. `gofmt` and `go vet` pass. | Ours | all |
 
 ---
@@ -280,11 +280,11 @@ The project is done when this holds on a lab PC, from a fresh clone of `main`:
 | 1 | `./scripts/docker.sh` starts both containers. `docker ps -a --size` shows `backend` and `frontend`, both with a size above zero. |
 | 2 | http://localhost:3000 opens the app. |
 | 3 | `docker exec -it backend sqlite3 /data/social-network.db`, then `.tables`, shows every table. `SELECT version, dirty FROM schema_migrations;` shows the migrations. |
-| 4 | Every functional audit question passes on the shared **Audit Board** (Link: to add when #12 creates it), with three windows and the demo accounts. |
+| 4 | Every functional audit question passes on the shared **Audit Board** (Link: to add when #13 creates it), with three windows and the demo accounts. |
 | 5 | Every bonus question can be shown. |
 | 6 | `gofmt`, `go vet` and `go test` pass. |
 | 7 | The README and these docs match the finished project. |
-| 8 | Every step of the shared **Xtras Board** (link added in #12) passes: edit and delete, delete and leave a group, typing, unread counts and the ★ edge cases. |
+| 8 | Every step of the shared **Xtras Board** (link added in #13) passes: edit and delete, delete and leave a group, typing, unread counts and the ★ edge cases. |
 
 ---
 
@@ -314,8 +314,8 @@ Why this shape:
 | Part | Where | Notes |
 |---|---|---|
 | Server | `backend/server.go` | Starts everything. Embeds the migrations. |
-| App | `backend/internal/app/` | **One** Go package. One file per subject area. Tests in `http_test.go` and `rules_test.go`. |
-| Database | `backend/internal/db/` | SQLite connection and migrations. |
+| App | `backend/internal/app/` | **One** Go package. One file per subject area. Tests in `http_test.go` and `rules_test.go` (bonus). |
+| Database | `backend/internal/db/` | SQLite connection and migrations. Tests in `sqlite_test.go` (bonus). |
 | Frontend | `frontend/src/` | 6 pages, 3 components, 1 layout, 1 store. |
 
 Full file tree: [`plan.md`](resources/plan.md).
@@ -324,14 +324,14 @@ Full file tree: [`plan.md`](resources/plan.md).
 
 ## 8. Milestones
 
-12 issues in 4 milestones. About 35.5 person-days. About 16.5 working days along the longest chain.
+13 issues in 4 milestones. About 36 person-days. About 15.5 working days along the longest chain.
 
 | # | Milestone | Issues | Done when | Person-days |
 |---|---|---|---|---|
-| M1 | Base | #1–#3 | The two containers run on a lab PC. Every table exists. The empty Quasar shell loads. | 6 |
-| M2 | Accounts and data | #4–#6 | Register and login work, also with GitHub or Google. Demo data loads. The hub and the rules exist. | 6.5 |
-| M3 | Social network | #7–#11 | Every feature of the subject works, with edit and delete. | 21 |
-| M4 | Release | #12 | The audit passes on a lab PC. Version v1.0.0 is on Gitea. | 2 |
+| M1 | Base | #1–#4 | The two containers run on a lab PC. Every table exists. The empty Quasar shell loads. | 6.5 |
+| M2 | Accounts and data | #5–#7 | Register and login work, also with GitHub or Google. Demo data loads. The hub and the rules exist. | 6.5 |
+| M3 | Social network | #8–#12 | Every feature of the subject works, with edit and delete. | 21 |
+| M4 | Release | #13 | The audit passes on a lab PC. Version v1.0.0 is on Gitea. | 2 |
 
 How we work:
 
@@ -339,7 +339,7 @@ How we work:
 - One issue is Go and Vue together.
 - Branch name: `<username>/<n>`. Open a pull request to `dev`.
 - Only `hmim` reviews and merges. Merges are fast-forward only.
-- One commit per new file. Message: `feat(<slug>): add <file>`.
+- One commit per new file. Message: `<type>(<scope>): add <file>`.
 
 ---
 
@@ -352,7 +352,7 @@ How we work:
 | `go-sqlite3` needs a C compiler | The Go build fails | `gcc` is in the setup list. The Docker build uses CGO. |
 | A user sees data they should not | The audit fails | All checks are in `rules.go` and run in Go. Test with two browsers. |
 | Many issues change the same files | Merge conflicts | Shared files have one marked spot per issue. Each issue writes only in its own spot. |
-| Two people write the same migration number | Broken database | #2 writes all tables. #4 writes the seed. |
+| Two people write the same migration number | Broken database | #2 writes all tables. #5 writes the seed. |
 | Only #1 is open for the first 1.5 days | Others wait | Open: see section 10. |
 
 ---
@@ -370,16 +370,16 @@ Decided:
 | Q5 | How many Go packages? | One: `internal/app`. |
 | Q6 | Where do bonus items go? | Inside the issue of the feature they extend. |
 | Q7 | Who sees the email? | Only people who can see the profile. |
-| Q8 | Is the typing sign built? | Yes, in #10. It is small and reuses an older project. |
+| Q8 | Is the typing sign built? | Yes, in #11. It is small and reuses an older project. |
 | Q9 | What happens to a group when its creator deletes their account? | The group is deleted too, with everything in it. No extra code: `ON DELETE CASCADE`. The popup lists the groups. |
 | Q10 | Can the creator leave the group? | No. The creator deletes it (`DELETE /api/groups/{id}`). Other members leave with `POST /api/groups/{id}/leave`. |
-| Q11 | Do the audit steps and the edge cases share one board? | No. The **Audit Board** has the audit questions. The **Xtras Board** has our extras and the ★ edge cases. Both are standalone HTML with shared online links, made in #12. The full edge cases stay in `edge-cases.md`. |
+| Q11 | Do the audit steps and the edge cases share one board? | No. The **Audit Board** has the audit questions. The **Xtras Board** has our extras and the ★ edge cases. Both are standalone HTML with shared online links, made in #13. The full edge cases stay in `edge-cases.md`. |
 | Q12 | Which accounts does the audit use? | Only the three demo accounts, with a seed made for it (see "Demo λογαριασμοί" in plan.md). One extra account is registered just for the register check. |
 | Q13 | How do handlers reach the database? | Through the package variables `db` and `dataDir` in `internal/app`. `app.Start` sets them once. |
 | Q14 | Which settings does the server read? | `PORT` (default 8080) and `DATA_DIR` (`data` with `go run .`, `/data` in Docker). |
 | Q15 | Is a new profile public or private? | The user chooses at register. `is_public` has no default. |
 | Q16 | GitHub and Google give no date of birth. How is an OAuth account made? | A new OAuth user fills the missing register fields, and a password, in a form first. Every required column stays `NOT NULL`. |
-| Q17 | How are the shared helpers tested? | One file, `internal/app/http_test.go`, from #2. The rules have `rules_test.go`, from #5. `go test ./...` passes. |
+| Q17 | How are the shared helpers tested? | The subject asks for no tests, so every test file is a bonus: `internal/db/sqlite/sqlite_test.go` (#2), `internal/app/http_test.go` (#3) and `internal/app/rules_test.go` (#6). `go test ./...` passes. |
 
 Still open:
 

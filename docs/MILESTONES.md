@@ -1,10 +1,10 @@
 # Milestones and issues — social-network
 
-The 4 milestones and the 12 issues, in build order. `scripts/gitea-setup.sh` reads this file and creates them on Gitea.
+The 4 milestones and the 13 issues, in build order. `scripts/gitea-setup.sh` reads this file and creates them on Gitea.
 
 > **In short**
 >
-> - **12 issues in 4 milestones.** About 35.5 person-days. About 16.5 working days along the longest chain.
+> - **13 issues in 4 milestones.** About 36 person-days. About 15.5 working days along the longest chain.
 > - **Take the open issue with the lowest number whose Needs are in `dev`.**
 > - **One issue is Go and Vue together.** One branch per issue: `<username>/<n>`. Open a pull request to `dev`.
 > - **Only `hmim` reviews and merges.** Merges are fast-forward only.
@@ -27,14 +27,14 @@ The 4 milestones and the 12 issues, in build order. `scripts/gitea-setup.sh` rea
 
 ## Milestones
 
-Days count working days from the start, along the longest chain: #1 → #2 → #6 → #9 → #11 → #12.
+Days count working days from the start, along the longest chain: #1 → #3 → #7 → #10 → #12 → #13.
 
 | Milestone | Issues | Done when | Person-days | Ends about day |
 |---|---|---|---|---|
-| M1 Base | #1–#3 | The two containers run on a lab PC. Every table exists. The empty Quasar shell loads. | 6 | 4.5 |
-| M2 Accounts and data | #4–#6 | Register and login work, also with GitHub or Google. Demo data loads. The hub and the rules exist. | 6.5 | 7.5 |
-| M3 Social network | #7–#11 | Every feature of the subject works, with edit and delete. | 21 | 14.5 |
-| M4 Release | #12 | The audit passes on a lab PC. Version v1.0.0 is on Gitea. | 2 | 16.5 |
+| M1 Base | #1–#4 | The two containers run on a lab PC. Every table exists. The empty Quasar shell loads. | 6.5 | 3.5 |
+| M2 Accounts and data | #5–#7 | Register and login work, also with GitHub or Google. Demo data loads. The hub and the rules exist. | 6.5 | 6.5 |
+| M3 Social network | #8–#12 | Every feature of the subject works, with edit and delete. | 21 | 13.5 |
+| M4 Release | #13 | The audit passes on a lab PC. Version v1.0.0 is on Gitea. | 2 | 15.5 |
 
 ## Labels
 
@@ -58,10 +58,11 @@ The two containers run on a lab PC. Every table exists. The empty Quasar shell l
 | # | Issue | Slug | Labels | Needs | Days |
 |---|---|---|---|---|---|
 | 1 | Docker and run | `docker` | `backend` · `frontend` · `bonus` · `docs` | – | 1.5 |
-| 2 | Backend base | `backend-base` | `backend` | #1 | 3 |
-| 3 | Frontend base | `frontend-base` | `frontend` | #1 | 1.5 |
+| 2 | Database | `database` | `backend` · `bonus` | #1 | 1.5 |
+| 3 | HTTP and images | `http` | `backend` · `bonus` | #1 | 2 |
+| 4 | Frontend base | `frontend-base` | `frontend` | #1 | 1.5 |
 
-Audit parts: allowed packages and folder structure (#1–#3), SQLite and migrations (#2), Docker (#1).
+Audit parts: allowed packages and folder structure (#1–#4), SQLite and migrations (#2), Docker (#1).
 
 ### #1 — [base] Docker and run
 
@@ -83,8 +84,8 @@ Anyone can build and start the whole app with one command.
 ##### `.gitignore`
 - [ ] Copy it from real-time-forum. Keep its database, editor and OS lines. Template: [.gitignore](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/.gitignore).
 - [ ] Replace the rtf binary names with `/backend/social-network`.
-- [ ] Add the local data of #2: `/backend/data/` and `uploads/`.
-- [ ] Add `.env`, for the GitHub keys of #6.
+- [ ] Add the local data of #2 and #3: `/backend/data/` and `uploads/`.
+- [ ] Add `.env`, for the GitHub keys of #7.
 - [ ] Add the frontend build: `node_modules/`, `dist/` and `.quasar/`.
 - [ ] Write a comment at the top: this one file covers every issue. Change it only here.
 
@@ -93,7 +94,7 @@ Anyone can build and start the whole app with one command.
 ##### `backend/go.mod`, `backend/server.go`
 - [ ] Create the Go module `social-network` in `backend/`, with the line `go 1.22`.
 - [ ] Answer `GET /api/health` on port `8080`, with `200` and the JSON `{"status":"ok"}`. Use the [routing patterns](https://go.dev/blog/routing-enhancements) of [net/http](https://pkg.go.dev/net/http).
-- [ ] Add nothing else. #2 adds the database, the routes and the shutdown.
+- [ ] Add nothing else. #2 adds the database and the shutdown. #3 adds the routes.
 
 ***
 
@@ -101,7 +102,7 @@ Anyone can build and start the whole app with one command.
 - [ ] Copy both from forum. Keep its two stages, the `/data` folder and the user `10001`. Template: [Dockerfile](https://platform.zone01.gr/git/kchatzian/forum/src/branch/main/Dockerfile), [.dockerignore](https://platform.zone01.gr/git/kchatzian/forum/src/branch/main/.dockerignore). See the [Dockerfile reference](https://docs.docker.com/reference/dockerfile/).
 - [ ] Use full image names, for Podman: `docker.io/library/golang:1.26-bookworm` and `docker.io/library/debian:bookworm-slim`.
 - [ ] Build with CGO. `mattn/go-sqlite3` needs it from #2 on.
-- [ ] Copy the module files with `COPY go.* ./`. `go.sum` comes only with #2.
+- [ ] Copy the module files with `COPY go.* ./`. `go.sum` comes only with #2 and #3.
 - [ ] Install the `sqlite3` tool in the run stage. The audit opens the database with it.
 - [ ] Leave out forum's `ENV` lines. #2 adds our own settings.
 - [ ] Remove `.codex` and `task-contracts` from `.dockerignore`. Add `uploads/`.
@@ -113,7 +114,7 @@ Anyone can build and start the whole app with one command.
 - [ ] Choose Quasar v2, the Vite CLI, JavaScript and Composition API with `<script setup>`.
 - [ ] Choose plain CSS and Pinia only. No Sass, ESLint, axios or vue-i18n.
 - [ ] Install the packages with npm. Commit `package-lock.json`: the Dockerfile runs `npm ci`.
-- [ ] Keep `quasar.config.js` as it is. #3 changes it.
+- [ ] Keep `quasar.config.js` as it is. #4 changes it.
 
 ***
 
@@ -139,7 +140,7 @@ Anyone can build and start the whole app with one command.
 - [ ] On a lab PC, clone your branch: `git clone -b <username>/1 https://platform.zone01.gr/git/hmim/social-network.git`
 - [ ] Run the preflight script of [zone01-lab-pc.md → 11](resources/zone01-lab-pc.md#11-preflight-script) as `zone01-preflight.sh`, outside the repo (in Terminal app).
 - [ ] Compare the parts `toolchains`, `containers` and `network` with the reference output.
-- [ ] Run the audit steps 1, 2, 3, 6 and 7, in [plan.md → Στα PC του lab και στο audit](resources/plan.md#στα-pc-του-lab-και-στο-audit). Steps 4 and 5 need #2 and #4.
+- [ ] Run the audit steps 1, 2, 3, 6 and 7, in [plan.md → Στα PC του lab και στο audit](resources/plan.md#στα-pc-του-lab-και-στο-audit). Steps 4 and 5 need #2 and #5.
 - [ ] If `docker compose` cannot connect to the Docker daemon, check that `podman.socket` runs.
 - [ ] Write the results in a comment on this issue:
   - each preflight difference;
@@ -147,7 +148,7 @@ Anyone can build and start the whole app with one command.
   - each audit step command that differs on the lab PC, and the command that works.
 
 #### Done when
-These checks come from [edge-cases.md → 2](resources/edge-cases.md#2-server-and-docker-1-2) and the plan.
+These checks come from [edge-cases.md → 2](resources/edge-cases.md#2-server-and-docker-1-2-3) and the plan.
 - [ ] Run `./scripts/docker.sh`. `docker ps -a --size` shows `backend` and `frontend`, both with a size above zero.
 - [ ] Run `curl -i http://localhost:3000/api/health`. You see `200` and `{"status":"ok"}`.
 - [ ] Open `http://localhost:3000`. You see the Quasar start page.
@@ -159,19 +160,17 @@ These checks come from [edge-cases.md → 2](resources/edge-cases.md#2-server-an
 - [ ] On a lab PC, run every check above. No command needs `sudo`.
 - [ ] On a lab PC, run `systemctl --user stop podman.socket`, then `./scripts/docker.sh`. Both containers start.
 
-### #2 — [base] Backend base
+### #2 — [base] Database
 
-The Go server gets its database, its shared helpers and its image files. Every later issue builds on them.
+The Go server gets its SQLite database. Every later issue keeps its data there.
 - At start, the server opens SQLite and applies the migrations. Every table exists.
-- Every error is JSON, in the shape of [PRD 3.3](PRD.md#33-errors).
-- A login is a row in `sessions`, behind the `sn_session` cookie.
-- Images are files in `<DATA_DIR>/uploads`. The database keeps only the file name.
+- The data lives in `DATA_DIR`: `/data` in Docker, `data/` on your PC.
 - The server stops cleanly on Ctrl+C and on `docker compose stop`.
 
 #### To do
 - [ ] Set yourself as assignee.
 - [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/2`
-- [ ] Commit each new file on its own, e.g. `feat(http): add http.go`. Use `test(http):` for the test. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+- [ ] Commit each new file on its own, e.g. `feat(db): add sqlite.go`. Use `test(db):` for the bonus test. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ***
 
@@ -191,7 +190,7 @@ The Go server gets its database, its shared helpers and its image files. Every l
 
 | File | Table | Key | Columns and rules |
 |---|---|---|---|
-| `000001_create_accounts_tables` | `users` | `id` | `NOT NULL`: `email` (unique, `COLLATE NOCASE`), `password_hash` (a [bcrypt](https://pkg.go.dev/golang.org/x/crypto/bcrypt) hash, #6), `first_name`, `last_name`, `date_of_birth`, `is_public` (`0` or `1`, no default). Optional: `avatar`, `nickname`, `about_me`. |
+| `000001_create_accounts_tables` | `users` | `id` | `NOT NULL`: `email` (unique, `COLLATE NOCASE`), `password_hash` (a [bcrypt](https://pkg.go.dev/golang.org/x/crypto/bcrypt) hash, #7), `first_name`, `last_name`, `date_of_birth`, `is_public` (`0` or `1`, no default). Optional: `avatar`, `nickname`, `about_me`. |
 | `000001_create_accounts_tables` | `sessions` | `token` | `user_id`, `expires_at`. No `UNIQUE` on `user_id`: a user can log in from many browsers. |
 | `000002_create_social_tables` | `follows` | `follower_id`, `followed_id` | `status`: `pending` or `accepted`. |
 | `000002_create_social_tables` | `notifications` | `id` | `user_id`, `type`, `from_user_id`, `ref_id` (no foreign key), `read`. `type`: `follow_request`, `follow_accepted`, `group_invite`, `group_request`, `group_event`. |
@@ -216,6 +215,57 @@ The Go server gets its database, its shared helpers and its image files. Every l
 
 ***
 
+##### `backend/server.go`, `backend/Dockerfile`
+- [ ] In `server.go`, read `PORT` (default `8080`) and `DATA_DIR` (default `data`). Template: [config.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/config.go).
+- [ ] Add `ENV DATA_DIR=/data` to the run stage of the `Dockerfile`.
+- [ ] Embed the migrations with [`go:embed`](https://pkg.go.dev/embed). Pass them to `sqlite.Migrate` through `fs.Sub`.
+- [ ] Create `<DATA_DIR>/uploads`. Open `<DATA_DIR>/social-network.db` and apply the migrations. Template: [main.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/main.go).
+- [ ] Keep the `GET /api/health` of #1 on `PORT`. #3 moves it into `app.Routes()`.
+- [ ] Stop with a clear log line if a step fails or the port is busy.
+- [ ] Log one line at start: the port and the database path.
+- [ ] Stop on Ctrl+C and on `SIGTERM`. Let running requests finish, then close the database.
+- [ ] Commit the `server.go` and `Dockerfile` changes together.
+
+***
+
+##### Bonus, not required: tests (`backend/internal/db/sqlite/sqlite_test.go`)
+Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty in your PR.
+- [ ] Test the cases below. They come from [edge-cases.md → 2](resources/edge-cases.md#2-server-and-docker-1-2-3).
+- [ ] Use `t.TempDir()` for the database file. Read the migrations with `os.DirFS("../migrations/sqlite")`.
+
+| Helper | Case | Result |
+|---|---|---|
+| `Migrate` | Run it twice | No error |
+| `Open` | `PRAGMA foreign_keys` | `1` |
+| `Open` | Two goroutines write at the same time | No `database is locked` |
+
+#### Done when
+These checks come from [edge-cases.md → 2](resources/edge-cases.md#2-server-and-docker-1-2-3).
+- [ ] Run `docker compose down -v`, then `./scripts/docker.sh`. `docker logs backend` shows no error.
+- [ ] Run `docker exec -it backend sqlite3 /data/social-network.db`, then `.tables`. You see 13 tables and `schema_migrations`.
+- [ ] In the same `sqlite3`, run `SELECT version, dirty FROM schema_migrations;`. You see `4|0`.
+- [ ] Run `docker compose restart backend`. `docker logs backend` shows no error. The version is still `4`.
+- [ ] Run `docker compose stop`. `docker ps -a` shows `backend` as `Exited (0)`.
+- [ ] In `backend/`, start `go run .` in two terminals. The second one stops with a log line about the port.
+- [ ] In `backend/`, run `DATA_DIR=/proc/test go run .`. The server stops with a clear log line.
+- [ ] After a local run, `git status` shows no `.db` file and no `data/` folder.
+- [ ] **Bonus, if done:** in `backend/`, `go test ./internal/db/...` passes.
+
+### #3 — [base] HTTP and images
+
+The Go server gets its shared helpers and its image files. Every later issue builds on them.
+- Every error is JSON, in the shape of [PRD 3.3](PRD.md#33-errors).
+- A login is a row in `sessions`, behind the `sn_session` cookie.
+- Images are files in `<DATA_DIR>/uploads`. The database keeps only the file name.
+- Every route is in one `routes.go`, with one marked spot per later issue.
+
+#### To do
+- [ ] Set yourself as assignee.
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/3`
+- [ ] Commit each new file on its own, e.g. `feat(http): add http.go`. Use `test(http):` for the bonus test. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+
+***
+
 ##### `backend/internal/app/http.go`
 - [ ] Add `writeJSON(w, status, v)`. Template: [httpx.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/httpx.go).
 - [ ] Add `writeError(w, status, message, fields)`. Use the flat shape of [PRD 3.3](PRD.md#33-errors), not rtf's shape.
@@ -229,7 +279,7 @@ The Go server gets its database, its shared helpers and its image files. Every l
 - [ ] Match the errors with `errors.Is`, so wrapped errors match too.
 - [ ] Add `recoverPanic(next)`. A panic answers `500` and logs the stack.
 - [ ] Add `notFound`: `404` JSON for an unknown `/api` path, `405` JSON for a wrong method. Template: `apiFallback` in [server.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/server/server.go).
-- [ ] Add `sessionCreate(w, r, userID)`. It saves a `sessions` row and sets the `sn_session` cookie. Template: [session.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/session.go).
+- [ ] Add `sessionCreate(w, r, userID)`. It saves a `sessions` row and sets the `sn_session` cookie. Template: [session.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/session.go). The `sessions` table comes with #2.
 - [ ] Make the token with `uuid.NewString()` of [google/uuid](https://pkg.go.dev/github.com/google/uuid). [gofrs/uuid](https://pkg.go.dev/github.com/gofrs/uuid/v5) works too. The row and the cookie last 7 days.
 - [ ] Set the cookie `HttpOnly`, `SameSite=Lax` and `Path=/`. Not `Secure`: the app runs on plain HTTP. See [MDN cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies) and [OWASP sessions](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
 - [ ] Delete the expired sessions, and this browser's old one, on each login. Keep the user's other sessions.
@@ -237,6 +287,7 @@ The Go server gets its database, its shared helpers and its image files. Every l
 - [ ] Add `sessionDelete(w, r)`. It deletes the row and clears the cookie.
 - [ ] Add `requireLogin(next)`. No session, or an expired one, answers `401`.
 - [ ] Put the user id in the request context. Read it with `sessionUserID(r)`.
+- [ ] Commit the `go.mod` and `go.sum` changes with this file.
 
 ***
 
@@ -253,34 +304,25 @@ The Go server gets its database, its shared helpers and its image files. Every l
 
 ***
 
-##### `backend/internal/app/routes.go`, `backend/server.go`, `backend/Dockerfile`
+##### `backend/internal/app/routes.go`, `backend/server.go`
 - [ ] Add the package variables `db *sql.DB` and `dataDir string`. `Start(database, dir)` sets them once.
 - [ ] Add `Routes() http.Handler`: one [`http.ServeMux`](https://pkg.go.dev/net/http#ServeMux) with [routing patterns](https://go.dev/blog/routing-enhancements), wrapped in `recoverPanic`. Template: [server.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/server/server.go).
 - [ ] Move `GET /api/health` from `server.go` into `Routes`. Add `GET /api/images/{name}`, behind `requireLogin`.
 - [ ] Send every other `/api/` path to `notFound`.
-- [ ] Add one marked spot per later issue: `// #5 rules-realtime`, `// #6 auth`, `// #7 profile-followers`, `// #8 posts`, `// #9 groups`, `// #10 chat`, `// #11 notifications`.
+- [ ] Add one marked spot per later issue: `// #6 rules-realtime`, `// #7 auth`, `// #8 profile-followers`, `// #9 posts`, `// #10 groups`, `// #11 chat`, `// #12 notifications`.
 - [ ] Write a comment above them: each issue adds its routes under its own line only.
-- [ ] In `server.go`, read `PORT` (default `8080`) and `DATA_DIR` (default `data`). Template: [config.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/config.go).
-- [ ] Add `ENV DATA_DIR=/data` to the run stage of the `Dockerfile`.
-- [ ] Embed the migrations with [`go:embed`](https://pkg.go.dev/embed). Pass them to `sqlite.Migrate` through `fs.Sub`.
-- [ ] Create `<DATA_DIR>/uploads`. Open `<DATA_DIR>/social-network.db` and apply the migrations. Template: [main.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/main.go).
-- [ ] Call `app.Start(db, dataDir)`, then serve `app.Routes()` on `PORT`.
-- [ ] Stop with a clear log line if a step fails or the port is busy.
-- [ ] Log one line at start: the port and the database path.
-- [ ] Stop on Ctrl+C and on `SIGTERM`. Let running requests finish, then close the database.
-- [ ] Commit the `server.go` and `Dockerfile` changes together.
+- [ ] After #2 is in `dev`, rebase on it. If `go.mod` or `go.sum` conflict, keep both sides and run `go mod tidy`.
+- [ ] Then, in `server.go`, call `app.Start(db, dataDir)`, and serve `app.Routes()` on `PORT`.
 
 ***
 
-##### `backend/internal/app/http_test.go`
-- [ ] Test the cases below with [`httptest`](https://pkg.go.dev/net/http/httptest). They come from [edge-cases.md → 2](resources/edge-cases.md#2-server-and-docker-1-2).
-- [ ] Use `t.TempDir()` as `DATA_DIR`. Read the migrations with `os.DirFS("../db/migrations/sqlite")`.
+##### Bonus, not required: tests (`backend/internal/app/http_test.go`)
+Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty in your PR.
+- [ ] Test the cases below with [`httptest`](https://pkg.go.dev/net/http/httptest). They come from [edge-cases.md → 2](resources/edge-cases.md#2-server-and-docker-1-2-3).
+- [ ] Use `t.TempDir()` as `DATA_DIR`.
 
 | Helper | Case | Result |
 |---|---|---|
-| `sqlite.Migrate` | Run it twice | No error |
-| `sqlite.Open` | `PRAGMA foreign_keys` | `1` |
-| `sqlite.Open` | Two goroutines write at the same time | No `database is locked` |
 | `readJSON` | Empty body, bad JSON | `400` |
 | `readJSON` | Body over 1 MB | `413` |
 | `readJSON` | Unknown field | Ignored |
@@ -295,19 +337,15 @@ The Go server gets its database, its shared helpers and its image files. Every l
 | `imageServe` | `../../etc/passwd` | `404` |
 
 #### Done when
-These checks come from [edge-cases.md → 2](resources/edge-cases.md#2-server-and-docker-1-2).
+These checks come from [edge-cases.md → 2](resources/edge-cases.md#2-server-and-docker-1-2-3).
 - [ ] Run `docker compose down -v`, then `./scripts/docker.sh`. `docker logs backend` shows no error.
-- [ ] Run `docker exec -it backend sqlite3 /data/social-network.db`, then `.tables`. You see 13 tables and `schema_migrations`.
-- [ ] In the same `sqlite3`, run `SELECT version, dirty FROM schema_migrations;`. You see `4|0`.
-- [ ] Run `docker compose restart backend`. `docker logs backend` shows no error. The version is still `4`.
+- [ ] Run `curl -i http://localhost:3000/api/health`. You see `200`.
 - [ ] Run `curl -i http://localhost:3000/api/nothing`. You see `404` and a JSON `error`.
+- [ ] Run `curl -i -X DELETE http://localhost:3000/api/health`. You see `405` and a JSON `error`.
 - [ ] Run `curl -i http://localhost:3000/api/images/test.png`. You see `401` and a JSON `error`.
-- [ ] Run `docker compose stop`. `docker ps -a` shows `backend` as `Exited (0)`.
-- [ ] In `backend/`, start `go run .` in two terminals. The second one stops with a log line about the port.
-- [ ] In `backend/`, run `DATA_DIR=/proc/test go run .`. The server stops with a clear log line.
-- [ ] After a local run, `git status` shows no `.db` file and no `data/` folder.
+- [ ] **Bonus, if done:** in `backend/`, `go test ./internal/app/...` passes.
 
-### #3 — [base] Frontend base
+### #4 — [base] Frontend base
 
 The Vue app gets its base: settings, the API helper, the store, the routes and the layout.
 - `npm run dev` opens the app at `http://localhost:5173`, in a dark theme.
@@ -318,7 +356,7 @@ The Vue app gets its base: settings, the API helper, the store, the routes and t
 
 #### To do
 - [ ] Set yourself as assignee.
-- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/3`
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/4`
 - [ ] Commit each file on its own, e.g. `feat(api): add api.js`. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ***
@@ -326,7 +364,7 @@ The Vue app gets its base: settings, the API helper, the store, the routes and t
 ##### `frontend/quasar.config.js`
 - [ ] Copy our settings from [plan.md → Τα αρχεία του Docker](resources/plan.md#τα-αρχεία-του-docker): port, proxy, history mode, dark theme, plugins. See [quasar.config](https://quasar.dev/quasar-cli-vite/quasar-config-file), [Vite proxy](https://vite.dev/config/server-options) and [dark mode](https://quasar.dev/quasar-plugins/dark).
 - [ ] Check that the plugins [Notify](https://quasar.dev/quasar-plugins/notify) and [Dialog](https://quasar.dev/quasar-plugins/dialog) are on. Every later page uses them.
-- [ ] Never add `changeOrigin` to the `/ws` proxy. The origin check of #5 would refuse the socket.
+- [ ] Never add `changeOrigin` to the `/ws` proxy. The origin check of #6 would refuse the socket.
 
 ***
 
@@ -346,21 +384,21 @@ The Vue app gets its base: settings, the API helper, the store, the routes and t
 
 ##### `frontend/src/stores/session.js`
 - [ ] Add the [Pinia](https://pinia.vuejs.org/core-concepts/) store `useSessionStore`, with `user` (`null` when logged out), `unreadChats` and `unreadNotifications`.
-- [ ] Add nothing else. #6 adds `load` and `logout`.
+- [ ] Add nothing else. #7 adds `load` and `logout`.
 
 ***
 
 ##### `frontend/src/router/routes.js`, `frontend/src/layouts/MainLayout.vue`
-- [ ] Keep `IndexPage` at `/` inside `MainLayout`, and `ErrorNotFound` as the last route. #8 replaces `IndexPage`. See [Vue Router](https://router.vuejs.org/guide/).
-- [ ] Add one marked spot per later issue in `routes.js`: `// #6 auth`, `// #7 profile-followers`, `// #8 posts`, `// #9 groups`, `// #10 chat`.
-- [ ] Put `// #6 auth` outside `MainLayout`. The login page has no header.
+- [ ] Keep `IndexPage` at `/` inside `MainLayout`, and `ErrorNotFound` as the last route. #9 replaces `IndexPage`. See [Vue Router](https://router.vuejs.org/guide/).
+- [ ] Add one marked spot per later issue in `routes.js`: `// #7 auth`, `// #8 profile-followers`, `// #9 posts`, `// #10 groups`, `// #11 chat`.
+- [ ] Put `// #7 auth` outside `MainLayout`. The login page has no header.
 - [ ] Write a comment above the spots: each issue adds its routes under its own line only.
 - [ ] Make `MainLayout` a [`QLayout`](https://quasar.dev/layout/layout) with a header and a drawer. Delete `EssentialLink.vue`. Guide: [Vue 3](https://vuejs.org/guide/introduction.html).
 - [ ] Add a menu button and the title "Social Network" to the header. The button opens the drawer.
 - [ ] Add drawer links: Feed (`/`), Groups (`/groups`), Chat (`/chat`), and My profile (`/profile/<id>`) when logged in.
 - [ ] Add one marked spot per later issue in `MainLayout`:
-  - header: `<!-- #6 auth: logout -->`, `<!-- #10 chat: badge -->` (a [`QBadge`](https://quasar.dev/vue-components/badge)), `<!-- #11 notifications: bell -->` (a [`QMenu`](https://quasar.dev/vue-components/menu));
-  - drawer: `<!-- #7 profile-followers: people -->`.
+  - header: `<!-- #7 auth: logout -->`, `<!-- #11 chat: badge -->` (a [`QBadge`](https://quasar.dev/vue-components/badge)), `<!-- #12 notifications: bell -->` (a [`QMenu`](https://quasar.dev/vue-components/menu));
+  - drawer: `<!-- #8 profile-followers: people -->`.
 
 #### Done when
 - [ ] Run `go run .` in `backend/` and `npm run dev` in `frontend/`. Open `http://localhost:5173`.
@@ -377,15 +415,15 @@ Register and login work, also with GitHub. Demo data loads. The hub and the rule
 
 | # | Issue | Slug | Labels | Needs | Days |
 |---|---|---|---|---|---|
-| 4 | Demo seed | `seed` | `backend` · `bonus` | #2 | 1.5 |
-| 5 | Rules and realtime | `rules-realtime` | `backend` | #2 | 2 |
-| 6 | Auth | `auth` | `backend` · `frontend` · `bonus` | #2, #3 | 3 |
+| 5 | Demo seed | `seed` | `backend` · `bonus` | #2 | 1.5 |
+| 6 | Rules and realtime | `rules-realtime` | `backend` · `bonus` | #2, #3 | 2 |
+| 7 | Auth | `auth` | `backend` · `frontend` · `bonus` | #2, #3, #4 | 3 |
 
-6.5 person-days. M2 ends about day 7.5.
+6.5 person-days. M2 ends about day 6.5.
 
-Audit parts: authentication (#6), the seed migration bonus (#4), the GitHub login bonus (#6).
+Audit parts: authentication (#7), the seed migration bonus (#5), the GitHub login bonus (#7).
 
-### #4 — [accounts] Demo seed
+### #5 — [accounts] Demo seed
 
 Every member and the auditor get the same demo data after a clean start.
 - Three users: `helen@test.com` (public), `kostas@test.com` and `lefteris@test.com` (private).
@@ -395,7 +433,7 @@ Every member and the auditor get the same demo data after a clean start.
 
 #### To do
 - [ ] Set yourself as assignee.
-- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/4`
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/5`
 - [ ] Commit both files together, e.g. `feat(seed): add migration 000005`. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ***
@@ -406,7 +444,7 @@ Every member and the auditor get the same demo data after a clean start.
 - [ ] Use fixed ids for the users, groups, events and named posts. Later issues refer to them.
 - [ ] Give all three users this bcrypt hash of `password123`:
   `$2b$10$0CO7enn7cfsqcRTUKAeBnecZ5GMbR2XoHKETXGPyVX9eE3cikjspO`
-- [ ] Add more rows than one page holds: 20 posts, 10 messages, 10 comments. Then the paging of `readPage` (#2) can be seen.
+- [ ] Add more rows than one page holds: 20 posts, 10 messages, 10 comments. Then the paging of `readPage` (#3) can be seen.
 - [ ] Make those extra rows with [`WITH RECURSIVE`](https://www.sqlite.org/lang_with.html), not with 25 `INSERT` lines. It only creates rows.
 - [ ] Read how #2 opens the database and runs migrations: [database/sql](https://pkg.go.dev/database/sql), [mattn/go-sqlite3](https://github.com/mattn/go-sqlite3), [golang-migrate](https://github.com/golang-migrate/migrate), its [sqlite3 driver](https://github.com/golang-migrate/migrate/tree/master/database/sqlite3), the [iofs](https://github.com/golang-migrate/migrate/tree/master/source/iofs) source and [`go:embed`](https://pkg.go.dev/embed).
 - [ ] Add no images: a migration cannot create files. Add no join request: the auditor makes one live.
@@ -419,7 +457,7 @@ Every member and the auditor get the same demo data after a clean start.
 | `groups`, `group_members` | `1` "Go study": creator helen, members helen, kostas and lefteris. `2` "Vue study": creator kostas, member kostas, helen `invited`. |
 | `events`, `event_responses` | `1` in "Go study", one week ahead. helen is going, kostas is not going, lefteris has no answer. |
 | `posts`, `post_viewers` | `1` public, by helen. `2` almost private, by kostas. `3` private, by helen, for kostas. `4` in "Go study", by lefteris. `5` in "Vue study", by kostas. Group posts are `public`. Then 25 more public posts by helen. |
-| `comments` | One on each named post. Then 14 more on post `1`, for the comment pages of #8 (bonus). |
+| `comments` | One on each named post. Then 14 more on post `1`, for the comment pages of #9 (bonus). |
 | `messages` | 15 between helen and kostas. 3 in the "Go study" chat. |
 | `notifications` | `follow_request` to lefteris, from kostas, `ref_id = 0`. `group_invite` to helen, from kostas, `ref_id = 2`. `group_event` to kostas and to lefteris, from helen, `ref_id = 1`. |
 
@@ -432,7 +470,7 @@ Every member and the auditor get the same demo data after a clean start.
 - [ ] Run `SELECT COUNT(*) FROM follows WHERE follower_id IN (1, 3) AND followed_id IN (1, 3);`. You see `0`.
 - [ ] Run `docker compose restart backend`. The version is still `5`. No row is there twice.
 
-### #5 — [accounts] Rules and realtime
+### #6 — [accounts] Rules and realtime
 
 The server gets the "who sees what" rules and the WebSocket hub. Later issues call them.
 - `rules.go` holds every visibility check, once. The Vue pages never decide.
@@ -442,12 +480,12 @@ The server gets the "who sees what" rules and the WebSocket hub. Later issues ca
 
 #### To do
 - [ ] Set yourself as assignee.
-- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/5`
-- [ ] Commit each new file on its own, e.g. `feat(rules): add rules.go`. Use `test(rules):` for the test. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/6`
+- [ ] Commit each new file on its own, e.g. `feat(rules): add rules.go`. Use `test(rules):` for the bonus test. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ***
 
-##### `backend/internal/app/rules.go`, `backend/internal/app/rules_test.go`
+##### `backend/internal/app/rules.go`
 - [ ] Add `isFollower(followerID, userID int64) bool`. Only an `accepted` follow counts.
 - [ ] Add `canSeeProfile(viewerID, userID int64) bool`: the owner, anyone for a public profile, or a follower.
 - [ ] Add `isMember(userID, groupID int64) bool`. Only the status `member` counts.
@@ -460,8 +498,35 @@ The server gets the "who sees what" rules and the WebSocket hub. Later issues ca
 - [ ] Write a comment: callers pass the viewer id for each `?` in `visiblePost`.
 - [ ] Add `canSeePost(viewerID, postID int64) bool`. A group post needs `isMember`. Any other post uses `visiblePost`.
 - [ ] Return `false` on a database error, and log it.
-- [ ] Test each rule with the cases below. Open a test database as `http_test.go` does.
-- [ ] Insert your own users, follows, posts and groups. Use emails the seed of #4 does not use.
+
+***
+
+##### `backend/internal/app/ws.go`, `backend/internal/app/routes.go` (only the #6 spot)
+- [ ] Add `wsServe` for `GET /ws`, behind `requireLogin`. No session: `401`, before the upgrade. Template: [hub.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/hub/hub.go). See [gorilla/websocket](https://pkg.go.dev/github.com/gorilla/websocket) and its [chat example](https://github.com/gorilla/websocket/tree/main/examples/chat).
+- [ ] Keep gorilla's default `CheckOrigin`. Never accept every origin. See [OWASP WebSocket](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
+- [ ] Keep every tab of every user in a package map, with a mutex.
+- [ ] Give each tab one reader and one writer. Only the writer writes to the socket.
+- [ ] Keep rtf's ping and pong. A tab that stays silent for 60 seconds is closed.
+- [ ] Close a tab whose send buffer is full. A slow tab never blocks the others.
+- [ ] Read each message as `{"type": "...", "data": {...}}`. Template: [realtime.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/realtime.go).
+- [ ] Add `wsHandle(type, fn)`: `fn` gets the user id and the raw `data`. Later issues call it from an `init()` in their own file.
+- [ ] Answer bad JSON or an unknown `type` with an `error` message. Keep the connection.
+- [ ] Send the error of a handler to its tab, as an `error` message too.
+- [ ] Add `wsSendUser(userID, type, data)` and `wsSendUsers(userIDs, type, data)`. They reach every tab of each user.
+- [ ] Add `wsCloseUser(userID)`. It closes every tab of the user with code `4001`. #8 calls it.
+- [ ] Add `notify(userID int64, typ string, fromID, refID int64)`. It saves a notification and sends it as `notification.new`.
+- [ ] Skip `notify` when `userID` equals `fromID`. Delete an older identical row first: one open item per pair.
+- [ ] Use `0` as `refID` when there is nothing to point to.
+- [ ] Add `notifyRemove(userID int64, typ string, fromID, refID int64)`. A `fromID` of `0` matches every sender.
+- [ ] Commit `go.mod` and `go.sum` with `ws.go`.
+
+***
+
+##### Bonus, not required: tests (`backend/internal/app/rules_test.go`)
+Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty in your PR.
+- [ ] Test each rule with the cases below.
+- [ ] Open a test database with `sqlite.Open` in `t.TempDir()`. Apply the migrations from `os.DirFS("../db/migrations/sqlite")`.
+- [ ] Insert your own users, follows, posts and groups. Use emails the seed of #5 does not use.
 
 | Rule | Case | Result |
 |---|---|---|
@@ -485,33 +550,13 @@ The server gets the "who sees what" rules and the WebSocket hub. Later issues ca
 | `canSeePost` | A group post, not a member | `false` |
 | `canSeePost` | A post id that does not exist | `false` |
 
-***
-
-##### `backend/internal/app/ws.go`, `backend/internal/app/routes.go` (only the #5 spot)
-- [ ] Add `wsServe` for `GET /ws`, behind `requireLogin`. No session: `401`, before the upgrade. Template: [hub.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/hub/hub.go). See [gorilla/websocket](https://pkg.go.dev/github.com/gorilla/websocket) and its [chat example](https://github.com/gorilla/websocket/tree/main/examples/chat).
-- [ ] Keep gorilla's default `CheckOrigin`. Never accept every origin. See [OWASP WebSocket](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
-- [ ] Keep every tab of every user in a package map, with a mutex.
-- [ ] Give each tab one reader and one writer. Only the writer writes to the socket.
-- [ ] Keep rtf's ping and pong. A tab that stays silent for 60 seconds is closed.
-- [ ] Close a tab whose send buffer is full. A slow tab never blocks the others.
-- [ ] Read each message as `{"type": "...", "data": {...}}`. Template: [realtime.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/realtime.go).
-- [ ] Add `wsHandle(type, fn)`: `fn` gets the user id and the raw `data`. Later issues call it from an `init()` in their own file.
-- [ ] Answer bad JSON or an unknown `type` with an `error` message. Keep the connection.
-- [ ] Send the error of a handler to its tab, as an `error` message too.
-- [ ] Add `wsSendUser(userID, type, data)` and `wsSendUsers(userIDs, type, data)`. They reach every tab of each user.
-- [ ] Add `wsCloseUser(userID)`. It closes every tab of the user with code `4001`. #7 calls it.
-- [ ] Add `notify(userID int64, typ string, fromID, refID int64)`. It saves a notification and sends it as `notification.new`.
-- [ ] Skip `notify` when `userID` equals `fromID`. Delete an older identical row first: one open item per pair.
-- [ ] Use `0` as `refID` when there is nothing to point to.
-- [ ] Add `notifyRemove(userID int64, typ string, fromID, refID int64)`. A `fromID` of `0` matches every sender.
-- [ ] Commit `go.mod` and `go.sum` with `ws.go`.
-
 #### Done when
-Live delivery needs a login, so #10 and #11 test it with two browsers.
+Live delivery needs a login, so #11 and #12 test it with two browsers.
 - [ ] Run `curl -i http://localhost:3000/ws`. You see `401`.
 - [ ] Search the code for `CheckOrigin`. No function sets it to always `true`.
+- [ ] **Bonus, if done:** in `backend/`, `go test ./internal/app/...` passes.
 
-### #6 — [accounts] Auth
+### #7 — [accounts] Auth
 
 Users register, log in and log out. A login stays until logout, in every browser.
 - Register asks for every subject field. Avatar, nickname and about me are optional.
@@ -523,13 +568,13 @@ Users register, log in and log out. A login stays until logout, in every browser
 
 #### To do
 - [ ] Set yourself as assignee.
-- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/6`
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/7`
 - [ ] Commit each new file on its own, e.g. `feat(auth): add auth.go`. Shared files go in the commit they connect to. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ***
 
-##### `backend/internal/app/auth.go`, `backend/internal/app/routes.go` (only the #6 spot)
-- [ ] Add `type user struct` with JSON tags: `id`, every register field except the password, and `is_public`. #7 reuses it.
+##### `backend/internal/app/auth.go`, `backend/internal/app/routes.go` (only the #7 spot)
+- [ ] Add `type user struct` with JSON tags: `id`, every register field except the password, and `is_public`. #8 reuses it.
 - [ ] Add `POST /api/register`, as a multipart form read with `readForm`. Template: [handlers.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/identity/handlers.go).
 - [ ] Check every field with [edge-cases.md → Limits we assume](resources/edge-cases.md#limits-we-assume). Answer `400` with `fields`. Template: [validate.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/identity/validate.go).
 - [ ] Save the email in lower case. Make `is_public` required.
@@ -542,24 +587,24 @@ Users register, log in and log out. A login stays until logout, in every browser
 - [ ] Run one bcrypt compare for an unknown email too. Both cases then take the same time.
 - [ ] Add `POST /api/logout`. Answer `200`, also without a session.
 - [ ] Add `GET /api/me` behind `requireLogin`. Answer the logged-in user.
-- [ ] Add the four routes under the `// #6 auth` spot. Commit `go.mod` and `go.sum` with `auth.go`.
+- [ ] Add the four routes under the `// #7 auth` spot. Commit `go.mod` and `go.sum` with `auth.go`.
 
 ***
 
-##### `frontend/src/pages/AuthPage.vue`, `frontend/src/router/routes.js` (only the #6 spot)
+##### `frontend/src/pages/AuthPage.vue`, `frontend/src/router/routes.js` (only the #7 spot)
 - [ ] Show the login form on `/login` and the register form on `/register`. Link each to the other. Template: [login.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/identity/login.js), [register.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/identity/register.js). Guide: [Vue 3](https://vuejs.org/guide/introduction.html).
 - [ ] Build both with [`QForm`](https://quasar.dev/vue-components/form) and [`QInput`](https://quasar.dev/vue-components/input). Send the register form as `FormData`.
 - [ ] Ask for every register field. Pick the date of birth with `type="date"`.
-- [ ] Take the avatar with [`QFile`](https://quasar.dev/vue-components/file): JPEG, PNG or GIF only. #7 shows it with [`QAvatar`](https://quasar.dev/vue-components/avatar).
+- [ ] Take the avatar with [`QFile`](https://quasar.dev/vue-components/file): JPEG, PNG or GIF only. #8 shows it with [`QAvatar`](https://quasar.dev/vue-components/avatar).
 - [ ] Ask Public or Private with a [`QOptionGroup`](https://quasar.dev/vue-components/option-group) of radios. Select none at first.
 - [ ] Show each `fields` message under its box. Show a login `401` above the button. [`Notify`](https://quasar.dev/quasar-plugins/notify) in `api.js` shows the rest.
 - [ ] Turn off the submit button while the request runs.
 - [ ] After a login or a register, call `session.load()`, then open `/`.
-- [ ] Add `/login` and `/register` under the `// #6 auth` spot, outside `MainLayout`.
+- [ ] Add `/login` and `/register` under the `// #7 auth` spot, outside `MainLayout`.
 
 ***
 
-##### `frontend/src/stores/session.js`, `frontend/src/router/index.js`, `frontend/src/layouts/MainLayout.vue` (only the #6 spot)
+##### `frontend/src/stores/session.js`, `frontend/src/router/index.js`, `frontend/src/layouts/MainLayout.vue` (only the #7 spot)
 - [ ] Add `loaded`, `load()` and `logout()` to the store.
 - [ ] Make `load()` call `GET /api/me`, set `user` and `loaded`, and call `wsConnect()` when logged in.
 - [ ] Make `logout()` call `POST /api/logout` and `wsClose()`, then reload the app at `/login`.
@@ -612,40 +657,40 @@ Every feature of the subject works, with edit and delete.
 
 | # | Issue | Slug | Labels | Needs | Days |
 |---|---|---|---|---|---|
-| 7 | Profile and followers | `profile-followers` | `backend` · `frontend` · `bonus` | #5, #6 | 5 |
-| 8 | Posts and comments | `posts` | `backend` · `frontend` · `bonus` | #5, #6 | 4.5 |
-| 9 | Groups and events | `groups` | `backend` · `frontend` | #5, #6 | 5 |
-| 10 | Chat | `chat` | `backend` · `frontend` · `bonus` | #5, #6 | 4.5 |
-| 11 | Notifications | `notifications` | `backend` · `frontend` | #7, #9 | 2 |
+| 8 | Profile and followers | `profile-followers` | `backend` · `frontend` · `bonus` | #6, #7 | 5 |
+| 9 | Posts and comments | `posts` | `backend` · `frontend` · `bonus` | #6, #7 | 4.5 |
+| 10 | Groups and events | `groups` | `backend` · `frontend` | #6, #7 | 5 |
+| 11 | Chat | `chat` | `backend` · `frontend` · `bonus` | #6, #7 | 4.5 |
+| 12 | Notifications | `notifications` | `backend` · `frontend` | #8, #10 | 2 |
 
-21 person-days. M3 ends about day 14.5.
+21 person-days. M3 ends about day 13.5.
 
-Parts that wait for another issue: #8 after #7; #9 after #7 and #8; #10 after #9.
+Parts that wait for another issue: #9 after #8; #10 after #8 and #9; #11 after #10.
 
 Audit parts:
-- followers and profile (#7, #8);
-- posts (#8);
-- groups and events (#9);
-- chat (#10);
-- notifications (#11);
-- the popup and extra notification bonuses (#7).
+- followers and profile (#8, #9);
+- posts (#9);
+- groups and events (#10);
+- chat (#11);
+- notifications (#12);
+- the popup and extra notification bonuses (#8).
 
 Every Done when of M3 starts from a clean seed: `docker compose down -v`, then `./scripts/docker.sh`.
 
-### #7 — [social] Profile and followers
+### #8 — [social] Profile and followers
 
 Users open profiles, follow each other, and manage their own account.
 - A profile shows every register field except the password, and the followers and following lists.
 - A private profile shows all this only to its followers. Others see the name, avatar and a follow button.
 - Following a public user is instant. Following a private user sends a request.
-- The user answers a request on the profile of the sender. #11 adds the bell.
+- The user answers a request on the profile of the sender. #12 adds the bell.
 - The owner switches public and private, and edits the details.
 - The owner can also change the password, or delete the account.
 - **Bonus, not required:** "Are you sure?" popups, and a "X accepted your follow request" notification.
 
 #### To do
 - [ ] Set yourself as assignee.
-- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/7`
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/8`
 - [ ] Commit each new file on its own, e.g. `feat(users): add users.go`. Shared files go in the commit they connect to. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ***
@@ -664,12 +709,12 @@ Users open profiles, follow each other, and manage their own account.
 - [ ] Add `DELETE /api/me` with `password`. A wrong password gives `400`, and nothing is deleted.
 - [ ] Delete the user row. The cascade removes everything the user made, and the groups the user created.
 - [ ] Then run `imageCleanup` and `wsCloseUser`, and clear the cookie.
-- [ ] Add `imageCleanup()` to `images.go`. It deletes every upload that no row uses. #8 and #9 call it too.
+- [ ] Add `imageCleanup()` to `images.go`. It deletes every upload that no row uses. #9 and #10 call it too.
 - [ ] Skip uploads younger than one minute. A new upload may not have its row yet.
 
 ***
 
-##### `backend/internal/app/follow.go`, `backend/internal/app/routes.go` (only the #7 spot)
+##### `backend/internal/app/follow.go`, `backend/internal/app/routes.go` (only the #8 spot)
 - [ ] Add `POST /api/users/{id}/follow`. Yourself: `400`. No such user: `404`. A row already exists: `409`.
 - [ ] Save `accepted` for a public user. For a private user, save `pending` and call `notify(id, "follow_request", me, 0)`.
 - [ ] Add `DELETE /api/users/{id}/follow` for a pending or accepted row. No row: `404`.
@@ -678,23 +723,23 @@ Users open profiles, follow each other, and manage their own account.
 - [ ] On accept, set `accepted`. On decline, delete the row. Both call `notifyRemove(me, "follow_request", userId, 0)`.
 - [ ] Add `GET /api/users/{id}/followers` and `GET /api/users/{id}/following`. Only `accepted` rows count.
 - [ ] Answer `404` for both lists when `canSeeProfile` is false.
-- [ ] Add the 12 routes of `users.go` and `follow.go` under the `// #7 profile-followers` spot.
+- [ ] Add the 12 routes of `users.go` and `follow.go` under the `// #8 profile-followers` spot.
 
 ***
 
-##### `frontend/src/pages/ProfilePage.vue`, `frontend/src/router/routes.js`, `frontend/src/layouts/MainLayout.vue` (only the #7 spots)
+##### `frontend/src/pages/ProfilePage.vue`, `frontend/src/router/routes.js`, `frontend/src/layouts/MainLayout.vue` (only the #8 spots)
 - [ ] Load `GET /api/users/{id}`, and load again when the `id` changes. Template: [index.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/profile/index.js). Guides: [Vue 3](https://vuejs.org/guide/introduction.html), [Pinia](https://pinia.vuejs.org/core-concepts/).
 - [ ] Show the avatar with [`QAvatar`](https://quasar.dev/vue-components/avatar), the names and the nickname. Show the rest when `can_see` is true.
 - [ ] Show one follow button: Follow, Requested (a click cancels), or Unfollow.
 - [ ] Show Accept and Decline when `follows_me` is `pending`.
 - [ ] Show [`QTabs`](https://quasar.dev/vue-components/tabs) when `can_see` is true: Followers and Following, each a [`QList`](https://quasar.dev/vue-components/list-and-list-items) of profile links.
-- [ ] Add a spot for #8 in the tabs: `<!-- #8 posts: tab -->`.
+- [ ] Add a spot for #9 in the tabs: `<!-- #9 posts: tab -->`.
 - [ ] On your own profile, add a [`QToggle`](https://quasar.dev/vue-components/toggle) for public and private.
 - [ ] Add Edit: a [`QDialog`](https://quasar.dev/vue-components/dialog) with the register fields, without the password.
 - [ ] Add Change password: the current password and the new one. Show `fields` under the boxes. [`Notify`](https://quasar.dev/quasar-plugins/notify) in `api.js` shows the rest.
 - [ ] Add Delete account. Ask for the password, and name the `created_groups` that go too.
 - [ ] Open `/login` after the delete.
-- [ ] Add `/profile/:id` under the `// #7` spot of `routes.js`, inside `MainLayout`.
+- [ ] Add `/profile/:id` under the `// #8` spot of `routes.js`, inside `MainLayout`.
 - [ ] List every user of `GET /api/users` in the drawer spot of `MainLayout`. Each item opens the profile.
 
 ***
@@ -721,7 +766,7 @@ Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty
 - [ ] **Bonus, if done:** Unfollow and the privacy switch ask "Are you sure?" first.
 - [ ] **Bonus, if done:** after the Accept, `SELECT type FROM notifications WHERE user_id = 2;` shows `follow_accepted`.
 
-### #8 — [social] Posts and comments
+### #9 — [social] Posts and comments
 
 Users write posts and comments, with an image or a GIF. The author chooses who sees each post.
 - Three privacy levels: public, almost private (followers) and private (chosen followers).
@@ -733,12 +778,12 @@ Users write posts and comments, with an image or a GIF. The author chooses who s
 
 #### To do
 - [ ] Set yourself as assignee.
-- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/8`
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/9`
 - [ ] Commit each new file on its own, e.g. `feat(posts): add posts.go`. Shared files go in the commit they connect to. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ***
 
-##### `backend/internal/app/posts.go`, `backend/internal/app/routes.go` (only the #8 spot)
+##### `backend/internal/app/posts.go`, `backend/internal/app/routes.go` (only the #9 spot)
 - [ ] Load posts with their author in one query: `id`, names, nickname, avatar. Template: [store.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/forum/store.go).
 - [ ] Add `GET /api/feed` with `readPage(w, r, 20)`: the posts outside groups, with `visiblePost`, newest first.
 - [ ] Add `POST /api/posts`: a multipart form with `body`, `privacy`, `viewers` and `image`. Template: [handlers.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/forum/handlers.go), [image_handlers.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/image_handlers.go).
@@ -753,7 +798,7 @@ Users write posts and comments, with an image or a GIF. The author chooses who s
 - [ ] Answer `404` when you cannot see it, `403` when you are not the author. Save `edited_at` only on a change.
 - [ ] Add `DELETE /api/posts/{id}` for the author, then run `imageCleanup`. The cascade removes comments and viewers.
 - [ ] Add `PUT` and `DELETE /api/comments/{id}` for the author, with the same rules.
-- [ ] Add the 11 routes under the `// #8 posts` spot.
+- [ ] Add the 11 routes under the `// #9 posts` spot.
 
 ***
 
@@ -769,17 +814,17 @@ Users write posts and comments, with an image or a GIF. The author chooses who s
 - [ ] Take a `groupId` prop. With it, hide the privacy box and post to the group.
 - [ ] Turn off the button while sending. Show `fields` under the boxes. [`Notify`](https://quasar.dev/quasar-plugins/notify) in `api.js` shows the rest.
 - [ ] Emit `created` with the new post, then clear the form.
-- [ ] After #7: for Private, add a `multiple` `QSelect` of your followers, from `GET /api/users/{me}/followers`.
+- [ ] After #8: for Private, add a `multiple` `QSelect` of your followers, from `GET /api/users/{me}/followers`.
 
 ***
 
-##### `frontend/src/pages/FeedPage.vue`, `frontend/src/router/routes.js`, `frontend/src/pages/ProfilePage.vue` (only the #8 spots)
+##### `frontend/src/pages/FeedPage.vue`, `frontend/src/router/routes.js`, `frontend/src/pages/ProfilePage.vue` (only the #9 spots)
 - [ ] Show `PostForm` at the top of `FeedPage`. Put a new post at the top of the list.
 - [ ] Load the feed with [`QInfiniteScroll`](https://quasar.dev/vue-components/infinite-scroll): 20 at a time, `before` = the last id. Template: [feed.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/forum/feed.js).
 - [ ] Stop loading when a page comes back empty. Show "Nothing here yet." for an empty feed.
 - [ ] Show each post with `PostCard`. Remove a card on `deleted`.
 - [ ] Replace `IndexPage` with `FeedPage` at `/`, and delete `IndexPage.vue`.
-- [ ] After #7: add a Posts tab at the `<!-- #8 posts: tab -->` spot of `ProfilePage`, with `QInfiniteScroll` and `PostCard`.
+- [ ] After #8: add a Posts tab at the `<!-- #9 posts: tab -->` spot of `ProfilePage`, with `QInfiniteScroll` and `PostCard`.
 
 ***
 
@@ -801,7 +846,7 @@ Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty
 - [ ] Write `<script>alert(1)</script>` in a post. It shows as text.
 - [ ] **Bonus, if done:** open the comments of the oldest post of helen. 10 show. "More comments" loads 5 more.
 
-### #9 — [social] Groups and events
+### #10 — [social] Groups and events
 
 Users create groups, invite and join, and plan events.
 - A page lists every group. Any user can ask to join.
@@ -813,12 +858,12 @@ Users create groups, invite and join, and plan events.
 
 #### To do
 - [ ] Set yourself as assignee.
-- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/9`
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/10`
 - [ ] Commit each new file on its own, e.g. `feat(groups): add groups.go`. Shared files go in the commit they connect to. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ***
 
-##### `backend/internal/app/groups.go`, `backend/internal/app/routes.go` (only the #9 spot)
+##### `backend/internal/app/groups.go`, `backend/internal/app/routes.go` (only the #10 spot)
 - [ ] Add `GET /api/groups`: every group, with the creator, the member count and `my_status`.
 - [ ] Use these `my_status` values: `none`, `invited`, `requested` or `member`.
 - [ ] Add `POST /api/groups` with `title` and `description`. Check them with [Limits we assume](resources/edge-cases.md#limits-we-assume).
@@ -843,24 +888,24 @@ Users create groups, invite and join, and plan events.
 - [ ] Run `imageCleanup` after the delete. The cascade removes the rest.
 - [ ] Add `POST /api/groups/{id}/leave`. The creator gets `403` "Delete the group instead.".
 - [ ] Delete the membership and the user's event answers. Posts, comments and messages stay.
-- [ ] Add the 14 routes under the `// #9 groups` spot.
+- [ ] Add the 14 routes under the `// #10 groups` spot.
 
 ***
 
-##### `frontend/src/pages/GroupsPage.vue`, `frontend/src/pages/GroupPage.vue`, `frontend/src/router/routes.js` (only the #9 spot)
+##### `frontend/src/pages/GroupsPage.vue`, `frontend/src/pages/GroupPage.vue`, `frontend/src/router/routes.js` (only the #10 spot)
 - [ ] List every group on `GroupsPage`: title, description and creator. Guides: [Vue 3](https://vuejs.org/guide/introduction.html), [Pinia](https://pinia.vuejs.org/core-concepts/).
 - [ ] Show one action per group: Request to join, Requested, Accept and Decline, or Open.
 - [ ] Add Create group: a [`QDialog`](https://quasar.dev/vue-components/dialog) with a title and a description. Then open the new group. [`Notify`](https://quasar.dev/quasar-plugins/notify) in `api.js` shows any error.
 - [ ] Load `GET /api/groups/{id}` on `GroupPage`. A non-member sees the title, the description and the action.
-- [ ] For members, show [`QTabs`](https://quasar.dev/vue-components/tabs): Events and Members. Add a spot for #10: `<!-- #10 chat: tab -->`.
+- [ ] For members, show [`QTabs`](https://quasar.dev/vue-components/tabs): Events and Members. Add a spot for #11: `<!-- #11 chat: tab -->`.
 - [ ] List the events in local time, with both counts. Answer with [`QBtnToggle`](https://quasar.dev/vue-components/button-toggle): Going or Not going.
 - [ ] Add Create event, with a day in [`QDate`](https://quasar.dev/vue-components/date) and a time in [`QTime`](https://quasar.dev/vue-components/time).
 - [ ] List the members as profile links. The creator also sees the join requests, with Accept and Decline.
 - [ ] Add Delete group for the creator, and Leave group for the others.
 - [ ] Ask "Are you sure?" first, with [`Dialog`](https://quasar.dev/quasar-plugins/dialog). Then open `/groups`.
-- [ ] After #7: add Invite to the Members tab, a [`QSelect`](https://quasar.dev/vue-components/select) of your followers.
-- [ ] After #8: add a Posts tab, with `PostForm` (`groupId`) and `PostCard`.
-- [ ] Add `/groups` and `/groups/:id` under the `// #9 groups` spot, inside `MainLayout`.
+- [ ] After #8: add Invite to the Members tab, a [`QSelect`](https://quasar.dev/vue-components/select) of your followers.
+- [ ] After #9: add a Posts tab, with `PostForm` (`groupId`) and `PostCard`.
+- [ ] Add `/groups` and `/groups/:id` under the `// #10 groups` spot, inside `MainLayout`.
 
 #### Done when
 - [ ] Log in as `helen@test.com` / `password123`. Open Groups. "Vue study" shows Accept and Decline.
@@ -877,7 +922,7 @@ Users create groups, invite and join, and plan events.
 - [ ] As kostas, open "Test group". You see Delete group, not Leave group. Delete it after "Are you sure?".
 - [ ] "Test group" is gone for helen and lefteris too.
 
-### #10 — [social] Chat
+### #11 — [social] Chat
 
 Users send messages to each other in real time.
 - Private chat: only when one user follows the other.
@@ -887,12 +932,12 @@ Users send messages to each other in real time.
 
 #### To do
 - [ ] Set yourself as assignee.
-- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/10`
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/11`
 - [ ] Commit each new file on its own, e.g. `feat(chat): add chat.go`. Shared files go in the commit they connect to. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ***
 
-##### `backend/internal/app/chat.go`, `backend/internal/app/routes.go` (only the #10 spot)
+##### `backend/internal/app/chat.go`, `backend/internal/app/routes.go` (only the #11 spot)
 - [ ] Register `chat.send` with `wsHandle`, in an `init()`. See [gorilla/websocket](https://pkg.go.dev/github.com/gorilla/websocket) and its [chat example](https://github.com/gorilla/websocket/tree/main/examples/chat).
 - [ ] Check the text with [Limits we assume](resources/edge-cases.md#limits-we-assume). Return an error for yourself, or when `canMessage` is false.
 - [ ] Save a private message first, then send `chat.message` to every tab of both users. Template: [store.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/chat/store.go), [chat.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/chat/chat.go).
@@ -904,11 +949,11 @@ Users send messages to each other in real time.
 - [ ] Keep old private messages readable after an unfollow. A non-member of a group gets `404`.
 - [ ] Add `POST /api/chats/users/{id}/read` and `POST /api/chats/groups/{id}/read`. Save the newest message as `last_read_id`.
 - [ ] Send `chat.read` to every tab of this user, with `peer_id` or `group_id`.
-- [ ] Add the 5 routes under the `// #10 chat` spot.
+- [ ] Add the 5 routes under the `// #11 chat` spot.
 
 ***
 
-##### `frontend/src/components/ChatBox.vue`, `frontend/src/pages/ChatPage.vue`, `frontend/src/router/routes.js`, `frontend/src/layouts/MainLayout.vue`, `frontend/src/pages/GroupPage.vue` (only the #10 spots)
+##### `frontend/src/components/ChatBox.vue`, `frontend/src/pages/ChatPage.vue`, `frontend/src/router/routes.js`, `frontend/src/layouts/MainLayout.vue`, `frontend/src/pages/GroupPage.vue` (only the #11 spots)
 - [ ] Take a `peerId` or a `groupId` prop in `ChatBox`, and load that history. Guides: [Vue 3](https://vuejs.org/guide/introduction.html), [Pinia](https://pinia.vuejs.org/core-concepts/).
 - [ ] Show the messages with [`QChatMessage`](https://quasar.dev/vue-components/chat). Your own go on the right. Template: [index.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/chat/index.js).
 - [ ] Load older messages on scroll up with [`QInfiniteScroll`](https://quasar.dev/vue-components/infinite-scroll) and `reverse`. Keep the scroll position.
@@ -919,10 +964,10 @@ Users send messages to each other in real time.
 - [ ] Remove every `wsOn` listener and timer in `onUnmounted`.
 - [ ] List `GET /api/chats` on `ChatPage`, each with its unread count in a [`QBadge`](https://quasar.dev/vue-components/badge). A click opens its `ChatBox`.
 - [ ] Load the list again on `chat.message` and `chat.read`.
-- [ ] Add `/chat` under the `// #10 chat` spot, inside `MainLayout`.
+- [ ] Add `/chat` under the `// #11 chat` spot, inside `MainLayout`.
 - [ ] Add the chat badge to the header of the [`QLayout`](https://quasar.dev/layout/layout) in `MainLayout`: the total unread, in `session.unreadChats`.
 - [ ] Keep the chat badge apart from the bell. Update it on `chat.message` and `chat.read`.
-- [ ] After #9: add a Chat tab at the `<!-- #10 chat: tab -->` spot, with a `ChatBox` for the group.
+- [ ] After #10: add a Chat tab at the `<!-- #11 chat: tab -->` spot, with a `ChatBox` for the group.
 
 ***
 
@@ -930,7 +975,7 @@ Users send messages to each other in real time.
 Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty in your PR.
 - [ ] Add `PUT` and `DELETE /api/messages/{id}` for the sender. Others get `403`, a missing message `404`.
 - [ ] Save `edited_at` on edit. Send `chat.updated` or `chat.deleted` to everyone in the chat.
-- [ ] Add both routes under the `// #10 chat` spot.
+- [ ] Add both routes under the `// #11 chat` spot.
 - [ ] Register `typing` with `wsHandle`. Ignore it when `canMessage` is false. Save nothing. Template: [typing.go](https://platform.zone01.gr/git/hmim/real-time-forum-typing-in-progress/src/branch/main/internal/typing/typing.go).
 - [ ] Send `typing` to the other user, with `from`, `nickname` and `active`. Use the first name when there is no nickname.
 - [ ] Send `typing` from a private `ChatBox` at most every 2 seconds. Use `throttle` from [Quasar utils](https://quasar.dev/quasar-utils/other-utils). Template: [index.js](https://platform.zone01.gr/git/hmim/real-time-forum-typing-in-progress/src/branch/main/web/js/typing/index.js).
@@ -954,7 +999,7 @@ Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty
 - [ ] **Bonus, if done:** delete it after "Are you sure?". It goes away in the other browser.
 - [ ] **Bonus, if done:** as kostas, type in the chat with helen. helen sees "typing…". It goes away when kostas stops.
 
-### #11 — [social] Notifications
+### #12 — [social] Notifications
 
 Users see their notifications on every page, apart from the chat messages.
 - A bell in the header shows the unread count.
@@ -964,32 +1009,32 @@ Users see their notifications on every page, apart from the chat messages.
 
 #### To do
 - [ ] Set yourself as assignee.
-- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/11`
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/12`
 - [ ] Commit each new file on its own, e.g. `feat(notifications): add notifications.go`. Shared files go in the commit they connect to. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ***
 
-##### `backend/internal/app/notifications.go`, `backend/internal/app/routes.go` (only the #11 spot)
+##### `backend/internal/app/notifications.go`, `backend/internal/app/routes.go` (only the #12 spot)
 - [ ] Add `GET /api/notifications` with `readPage(w, r, 20)`, newest first.
 - [ ] Send with each item what the bell shows: the sender's name and avatar, and the group or event title.
 - [ ] Add `POST /api/notifications/read`. It marks all of yours read, and answers `200` even when there are none.
 - [ ] Then send `notifications.read` to every tab of the user, with `wsSendUser`. See [PRD 3.4](PRD.md#34-websocket).
-- [ ] Add both routes under the `// #11 notifications` spot.
+- [ ] Add both routes under the `// #12 notifications` spot.
 
 ***
 
-##### `frontend/src/layouts/MainLayout.vue` (only the #11 spot)
+##### `frontend/src/layouts/MainLayout.vue` (only the #12 spot)
 - [ ] Add a bell with a [`QBadge`](https://quasar.dev/vue-components/badge) for the unread count to the [`QLayout`](https://quasar.dev/layout/layout) header. Guides: [Vue 3](https://vuejs.org/guide/introduction.html), [Pinia](https://pinia.vuejs.org/core-concepts/).
 - [ ] Keep the bell apart from the chat badge. Keep its count in `session.unreadNotifications`.
 - [ ] Load `GET /api/notifications` when the layout opens.
 - [ ] Open a [`QMenu`](https://quasar.dev/vue-components/menu) with a [`QList`](https://quasar.dev/vue-components/list-and-list-items) of the notifications on click.
 - [ ] Write one line per type:
   - `follow_request`: "<name> wants to follow you", with Accept and Decline.
-  - `follow_accepted` (bonus of #7): "<name> accepted your follow request". A click opens the profile.
+  - `follow_accepted` (bonus of #8): "<name> accepted your follow request". A click opens the profile.
   - `group_invite`: "<name> invited you to <group>", with Accept and Decline.
   - `group_request`: "<name> wants to join <group>", with Accept and Decline.
   - `group_event`: "New event <event> in <group>". A click opens the group.
-- [ ] Make Accept and Decline call the routes of #7 and #9. Then reload the list.
+- [ ] Make Accept and Decline call the routes of #8 and #10. Then reload the list.
 - [ ] Load the list again on a `404` too. `api.js` already shows the message with [`Notify`](https://quasar.dev/quasar-plugins/notify).
 - [ ] Add a "Load more" button at the end. It loads the next 20.
 - [ ] Call `POST /api/notifications/read` when the menu opens.
@@ -1005,7 +1050,7 @@ Users see their notifications on every page, apart from the chat messages.
 - [ ] As helen, create an event in "Go study". kostas and lefteris get a bell item at once. helen does not.
 - [ ] Open kostas in two tabs. Open the bell in one. The count goes to 0 in both.
 - [ ] Send kostas a chat message. The chat badge goes up. The bell does not.
-- [ ] **#7 bonus, if done:** kostas sees "lefteris accepted your follow request" at once.
+- [ ] **#8 bonus, if done:** kostas sees "lefteris accepted your follow request" at once.
 
 ---
 
@@ -1015,13 +1060,13 @@ The audit passes on a lab PC. Version v1.0.0 is on Gitea.
 
 | # | Issue | Slug | Labels | Needs | Days |
 |---|---|---|---|---|---|
-| 12 | Release | `release` | `docs` | #1–#11 | 2 |
+| 13 | Release | `release` | `docs` | #1–#12 | 2 |
 
-2 person-days. M4 ends about day 16.5.
+2 person-days. M4 ends about day 15.5.
 
 Audit parts: every question, again, on a lab PC.
 
-### #12 — [release] Release
+### #13 — [release] Release
 
 The whole audit passes on a lab PC, and version v1.0.0 is on Gitea.
 - The README audit steps work on a lab PC, with rootless Podman.
@@ -1031,7 +1076,7 @@ The whole audit passes on a lab PC, and version v1.0.0 is on Gitea.
 
 #### To do
 - [ ] Set yourself as assignee.
-- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/12`
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/13`
 - [ ] Commit each file on its own, e.g. `docs(boards): add audit-board.html`. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ***
@@ -1053,7 +1098,7 @@ The whole audit passes on a lab PC, and version v1.0.0 is on Gitea.
 
 ##### `docs/boards/audit-board.html`, `docs/boards/xtras-board.html`
 - [ ] Make each board one standalone HTML file, with its CSS and JavaScript inside. Load nothing from the network.
-- [ ] Write the instructions in Greek. Follow the board rules in the #12 row of [plan.md → Τα 12 issues](resources/plan.md#τα-12-issues).
+- [ ] Write the instructions in Greek. Follow the board rules in the #13 row of [plan.md → Τα 13 issues](resources/plan.md#τα-13-issues).
 - [ ] Copy every question of [audit.md](resources/audit.md) into the Audit Board, in English, word for word.
 - [ ] Add every requirement of [intra.md](resources/intra.md) that no question covers.
 - [ ] Put our extras in the Xtras Board: edit and delete, leaving a group, unread counts and errors.

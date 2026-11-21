@@ -158,7 +158,7 @@ Official guides for each part of our stack, in the order of the «Stack» table 
 - [REST Security](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html): access checks on every endpoint, correct status codes.
 - [Docker Security](https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html): no secrets in images, non-root users.
 
-## OAuth with GitHub or Google (bonus, #6)
+## OAuth with GitHub or Google (bonus, #7)
 
 `golang.org/x/oauth2` is not in the subject's allowed packages, so we write the flow with `net/http`.
 
@@ -171,4 +171,4 @@ Official guides for each part of our stack, in the order of the «Stack» table 
 - [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): our commit messages, e.g. `feat(posts): add PostCard.vue`.
 - [Git Branching: Rebasing](https://git-scm.com/book/en/v2/Git-Branching-Rebasing): update your branch with rebase, never with `git merge origin/dev`.
 - [gitignore](https://git-scm.com/docs/gitignore): how the patterns in `.gitignore` work.
-- [Pull Request](https://docs.gitea.com/usage/pull-request), [Protected branches](https://docs.gitea.com/usage/access-control/protected-branches) and [Automatically Linked References](https://docs.gitea.com/usage/automatically-linked-references): PRs, the rules on `main` and `dev`, and `Closes #8`.
+- [Pull Request](https://docs.gitea.com/usage/pull-request), [Protected branches](https://docs.gitea.com/usage/access-control/protected-branches) and [Automatically Linked References](https://docs.gitea.com/usage/automatically-linked-references): PRs, the rules on `main` and `dev`, and `Closes #9`.
