@@ -1,0 +1,31 @@
+# Runtime databases (created on start-up; never commit user data)
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# Local data of the backend: database and uploaded images
+/backend/data/
+uploads/
+
+# Secrets: the GitHub keys for OAuth
+.env
+
+# Build output
+/backend/social-network
+/bin/
+*.exe
+
+# Frontend build
+node_modules/
+dist/
+.quasar/
+quasar.config.*.temporary.compiled*
+
+# Log files
+npm-debug.log*
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

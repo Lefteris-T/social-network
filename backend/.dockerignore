@@ -1,0 +1,9 @@
+.git
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.test
+coverage.out
+uploads/
+data/
