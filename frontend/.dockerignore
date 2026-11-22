@@ -1,0 +1,4 @@
+# Fontend build
+node_modules/
+dist/
+.quasar/
