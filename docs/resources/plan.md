@@ -314,7 +314,7 @@ cd frontend && npm install && npm run dev
 
 ### Στα PC του lab και στο audit
 
-Το audit γίνεται σε PC του lab. Εκεί το `docker` τρέχει **rootless Podman 5.8**, το `docker compose` περνά από το `docker-compose` μέσω του socket του Podman, και δεν υπάρχει `sudo`. Go 1.26, Node 25 και gcc υπάρχουν ήδη. Λεπτομέρειες στην έρευνα `docs/resources/zone01-lab-pc.md` (PC `lab-r06-s15`, 2026-11-19).
+Το audit γίνεται σε PC του lab. Εκεί το `docker` τρέχει **rootless Podman**, το `docker compose` (Docker Compose 5.6) περνά από το `docker-compose` μέσω του socket του Podman, και δεν υπάρχει `sudo`. Go, Node και gcc υπάρχουν ήδη. Οι εκδόσεις αλλάζουν από PC σε PC: Podman 5.8 στο `lab-r06-s15` (2026-11-19), 6.1 στο `lab-r05-s06` (2026-11-23). Λεπτομέρειες στην έρευνα `docs/resources/zone01-lab-pc.md`.
 
 Τα βήματα του audit, όπως θα τα γράφει το README:
 
@@ -326,7 +326,9 @@ cd frontend && npm install && npm run dev
 6. Σταμάτημα: `docker compose down`.
 7. Καθαρή βάση για νέο audit: `docker compose down -v`, μετά `./scripts/docker.sh`. Τα migrations και το seed τρέχουν ξανά.
 
-Το #1 τρέχει πρώτα το preflight script της έρευνας (§11) σε PC του lab, μετά αυτά τα βήματα, και διορθώνει το README όπου μια εντολή διαφέρει. Το #13 τα ξανατρέχει πριν το release. Ένα πράγμα δεν έχει ελεγχθεί ακόμα στο lab: το `docker compose` μέσω του socket του Podman.
+Το #1 τρέχει πρώτα το preflight script της έρευνας (§11) σε PC του lab, μετά αυτά τα βήματα, και διορθώνει το README όπου μια εντολή διαφέρει. Το #13 τα ξανατρέχει πριν το release.
+
+Η `hmim` έτρεξε το #1 στο `lab-r05-s06` (2026-11-23): τα βήματα 1, 2, 3, 6 και 7 δουλεύουν όπως είναι γραμμένα, χωρίς `sudo`. Το `docker compose` δουλεύει μέσω του socket του Podman, και το `docker.sh` ξεκινά το `podman.socket` όταν είναι σταματημένο. Κάθε `docker compose` τυπώνει πρώτα τη γραμμή `>>>> Executing external compose provider`: είναι μήνυμα του Podman, όχι λάθος.
 
 Τι το κάνει να δουλεύει σε PC του lab:
 

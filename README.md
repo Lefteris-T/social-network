@@ -56,48 +56,49 @@ cd frontend && npm install && npm run dev      # http://localhost:5173
 
 ## Audit on a lab PC
 
+> Every audit question, step by step: [audit-walkthrough.md](docs/audit-walkthrough.md).
+
 On a lab PC, `docker` is rootless Podman, with no `sudo`.
 
 1. Clone the repo and start both containers:
    ```bash
    git clone https://platform.zone01.gr/git/hmim/social-network.git
    cd social-network
-   ./scripts/docker.sh
-   ```
-2. Check both `backend` and `frontend` containers size `> 0`.
-   ```bash
-   docker ps -a --size
-   ```
-3. Open the database:
-   ```bash
+   ./scripts/docker.sh     # http://localhost:3000
+   
+   # opens the demo database
    docker exec -it backend sqlite3 /data/social-network.db
    ```
-4. List the tables and the migration version.   
+2. Log in with the [demo accounts](#demo-accounts).
+5. List the tables and the migration version.   
 You see `5|0`. `.quit` closes the database.
    ```sql
    .tables
    SELECT version, dirty FROM schema_migrations;
    ```
-5. Open the app at <http://localhost:3000>, and log in with the [demo accounts](#demo-accounts).
 
-6. Stop the app. The data stays.
-   ```bash
-   docker compose down
-   ```
-7. Start clean for a new audit. The migrations and the seed run again.
-   ```bash
-   docker compose down -v && ./scripts/docker.sh
-   ```
+---
 
-Every audit question, step by step: [audit-walkthrough.md](docs/audit-walkthrough.md).
+#### Docker every day commands
+
+```bash
+# Each `docker compose` command, on Podman PC, first prints a Podman notice:
+# `>>>> Executing external compose provider`.
+
+systemctl --user start podman.socket  # enable podman
+
+docker compose up --build -d           # build and start
+docker compose up --build -d frontend  # rebuild one container
+docker ps -a --size                    # status and container size
+docker compose logs -f backend         # logs
+docker compose down                    # stop, keep data
+docker compose down -v                 # stop, delete data
+```
 
 ## Demo accounts
 
-From issue #5 on. All three have the password `password123`.
-
-- `helen@test.com`: public profile.
-- `kostas@test.com`: private profile.
-- `lefteris@test.com`: private profile.
+From #5 on. Password `password123` for all:  
+`helen@test.com` (public), `kostas@test.com` and `lefteris@test.com` (private).
 
 ## Git workflow
 
@@ -108,16 +109,12 @@ From issue #5 on. All three have the password `password123`.
 
 ## Documentation
 
-- [PRD.md](docs/PRD.md): what we build, the routes and the rules.
-- [MILESTONES.md](docs/MILESTONES.md): the 4 milestones and the 13 issues.
-- [audit-walkthrough.md](docs/audit-walkthrough.md): every audit question, step by step (draft).
-- [audit-board.html](docs/boards/audit-board.html): the offline Audit Board.
-- [xtras-board.html](docs/boards/xtras-board.html): the offline Xtras Board.
-- [resources/](docs/resources/): the plan in Greek, the subject, the good-practices, the errors and edge cases, the audit and the lab PC.
+[PRD](docs/PRD.md) · [Milestones](docs/MILESTONES.md) · [Audit walkthrough](docs/audit-walkthrough.md) (draft) · [Audit Board](docs/boards/audit-board.html) · [Xtras Board](docs/boards/xtras-board.html)     
+[resources/](docs/resources/): the plan in Greek, the subject, the audit and the lab PC.
 
 ## Team
 
-[`hmim`](https://platform.zone01.gr/git/hmim) (lead and reviewer), [`kchatzian`](https://platform.zone01.gr/git/kchatzian), [`ksokos`](https://platform.zone01.gr/git/ksokos), [`ltzokas`](https://platform.zone01.gr/git/ltzokas).
+[`hmim`](https://platform.zone01.gr/git/hmim) (lead) ·  [`kchatzian`](https://platform.zone01.gr/git/kchatzian) · [`ksokos`](https://platform.zone01.gr/git/ksokos) · [`ltzokas`](https://platform.zone01.gr/git/ltzokas)
 
 ## License
 
