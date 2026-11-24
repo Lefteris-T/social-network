@@ -8,6 +8,7 @@ RUN CGO_ENABLED=1 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/social-
 
 # Stage 2: run
 FROM docker.io/library/debian:bookworm-slim AS runtime
+ENV DATA_DIR=/data
 RUN apt-get update \
     && apt-get install -y --no-install-recommends sqlite3 \
     && rm -rf /var/lib/apt/lists/*
