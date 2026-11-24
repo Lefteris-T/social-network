@@ -632,21 +632,15 @@ git push && git branch -d hmim/1
 Για να το βλέπει όλη η ομάδα, η `hmim` βάζει, πριν το #1, PR template στο `.gitea/PULL_REQUEST_TEMPLATE.md`. Το Gitea το γεμίζει μόνο του στην περιγραφή κάθε νέου PR:
 
 ```markdown
-## Issue
 Closes #
 
-## Πριν το review
-- [ ] assignee στο issue: εσύ
-- [ ] branch: <username>/<n>, πάνω στο σημερινό dev (git rebase origin/dev)
-- [ ] όλα τα To do του issue τσεκαρισμένα, εκτός από ένα bonus που δεν έκανες
-- [ ] Bonus done: το bonus του issue έγινε (αλλιώς το αφήνεις κενό)
-- [ ] δοκιμή με δύο browsers, χωρίς λάθη στο console του browser
-- [ ] στο backend/: το gofmt -l . δεν γράφει τίποτα, και τα go vet ./... και go test ./... περνούν
-- [ ] Go: ? placeholders σε κάθε query· defer rows.Close() και έλεγχος rows.Err() σε κάθε query με πολλές γραμμές
-- [ ] Vue: :key σε κάθε v-for, ποτέ v-if στο ίδιο στοιχείο, ποτέ v-html
+- [ ] My branch is up to date with `dev` (`git fetch origin && git rebase origin/dev`).
+- [ ] All To do boxes are ticked. The bonus block is optional.
+- [ ] Bonus done (leave empty if you skipped it).
+- [ ] Backend: in **backend/**, `gofmt -l .` prints nothing. `go vet ./...` and `go test ./...` pass.
+- [ ] Frontend: tested in two browsers. No errors in the browser console.
 
-## Μετά το merge (το κάνει η hmim)
-- [ ] git switch dev && git pull && git branch -d <username>/<n>
+<!-- Tick every box that applies. Delete the Backend or Frontend line if your issue does not touch it. -->
 ```
 
 ### Γιατί έτσι
