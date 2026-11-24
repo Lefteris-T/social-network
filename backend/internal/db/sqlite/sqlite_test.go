@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sync"
@@ -24,6 +25,28 @@ func TestMigrateTwice(t *testing.T) {
 
 	if err := Migrate(db, files); err != nil {
 		t.Fatalf("second migration failed: %v", err)
+	}
+
+	upFiles, err := fs.Glob(files, "*.up.sql")
+	if err != nil {
+		t.Fatalf("list migration files: %v", err)
+	}
+
+	var version int
+	var dirty bool
+
+	err = db.QueryRow(
+		"SELECT version, dirty FROM schema_migrations",
+	).Scan(&version, &dirty)
+	if err != nil {
+		t.Fatalf("query schema_migrations: %v", err)
+	}
+
+	if version != len(upFiles) || dirty {
+		t.Fatalf(
+			"expected version %d and dirty false, got %d and %v",
+			len(upFiles), version, dirty,
+		)
 	}
 }
 
@@ -49,6 +72,11 @@ func TestForeignKeys(t *testing.T) {
 }
 
 func TestConcurrentWrites(t *testing.T) {
+	const (
+		goroutines         = 20
+		writesPerGoroutine = 50
+	)
+
 	dbPath := filepath.Join(t.TempDir(), "test.db")
 
 	db, err := Open(dbPath)
@@ -69,9 +97,9 @@ func TestConcurrentWrites(t *testing.T) {
 
 	var wg sync.WaitGroup
 	start := make(chan struct{})
-	errs := make(chan error, 2)
+	errs := make(chan error, goroutines)
 
-	for i := 0; i < 2; i++ {
+	for i := 0; i < goroutines; i++ {
 		wg.Add(1)
 
 		go func() {
@@ -79,11 +107,16 @@ func TestConcurrentWrites(t *testing.T) {
 
 			<-start
 
-			_, err := db.Exec(
-				"INSERT INTO test_writes (value) VALUES (?)",
-				"test",
-			)
-			errs <- err
+			for j := 0; j < writesPerGoroutine; j++ {
+				_, err := db.Exec(
+					"INSERT INTO test_writes (value) VALUES (?)",
+					"test",
+				)
+				if err != nil {
+					errs <- err
+					return
+				}
+			}
 		}()
 	}
 
@@ -103,7 +136,7 @@ func TestConcurrentWrites(t *testing.T) {
 		t.Fatalf("count rows: %v", err)
 	}
 
-	if count != 2 {
-		t.Fatalf("expected 2 rows, got %d", count)
+	if want := goroutines * writesPerGoroutine; count != want {
+		t.Fatalf("expected %d rows, got %d", want, count)
 	}
 }
