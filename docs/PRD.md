@@ -213,7 +213,7 @@ Migrations are inside the binary (`go:embed`) and run at every start. We never e
 | Migration | Tables | Main fields |
 |---|---|---|
 | `000001_create_accounts_tables` | `users` | `email` (unique), `password_hash` (bcrypt), `first_name`, `last_name`, `date_of_birth`, `avatar`, `nickname`, `about_me`, `is_public` |
-| | `sessions` | `token` (cookie value), `user_id`, `expires_at`. Many per user. |
+| | `sessions` | `token` (cookie value), `user_id`, `expires_at`. Many per user, at most 10. |
 | `000002_create_social_tables` | `follows` | `follower_id`, `followed_id`, `status` (`pending` or `accepted`) |
 | | `notifications` | `user_id`, `type`, `from_user_id`, `ref_id`, `read` |
 | | `posts` | `author_id`, `body`, `image`, `privacy`, `group_id` (optional), `edited_at` |
@@ -324,14 +324,14 @@ Full file tree: [`plan.md`](resources/plan.md).
 
 ## 8. Milestones
 
-13 issues in 4 milestones. About 36 person-days. About 15.5 working days along the longest chain.
+14 issues in 4 milestones. About 37.5 person-days. About 15.5 working days along the longest chain.
 
 | # | Milestone | Issues | Done when | Person-days |
 |---|---|---|---|---|
 | M1 | Base | #1–#4 | The two containers run on a lab PC. Every table exists. The empty Quasar shell loads. | 6.5 |
 | M2 | Accounts and data | #5–#7 | Register and login work, also with GitHub or Google. Demo data loads. The hub and the rules exist. | 6.5 |
 | M3 | Social network | #8–#12 | Every feature of the subject works, with edit and delete. | 21 |
-| M4 | Release | #13 | The audit passes on a lab PC. Version v1.0.0 is on Gitea. | 2 |
+| M4 | Release | #13–#14 | The audit passes on a lab PC. Version v1.0.0 is on Gitea. | 3.5 |
 
 How we work:
 
@@ -365,7 +365,7 @@ Decided:
 |---|---|---|
 | Q1 | Which frontend? | Vue 3 and Quasar 2. The team voted on Discord. |
 | Q2 | Login with email or nickname? | Email only. |
-| Q3 | Many sessions per user? | Yes. A user stays logged in in every browser until logout there. |
+| Q3 | Many sessions per user? | Yes. A user stays logged in in every browser until logout there. At most 10: the oldest ends first. |
 | Q4 | Where are images kept? | As files in `/data/uploads`. The database keeps the name. |
 | Q5 | How many Go packages? | One: `internal/app`. |
 | Q6 | Where do bonus items go? | Inside the issue of the feature they extend. |

@@ -102,6 +102,8 @@ Length counts **characters**, not bytes. An emoji is one character. Leading and 
 | Login again in the same browser (another tab) | The old session is deleted. A new one replaces the cookie. | #7 |
 | ★ Login in two browsers, or a browser and a private window | Two sessions, both work (Q3) | #7 |
 | ★ Logout in one browser | Only that session ends. The other stays. | #7 |
+| ★ Logout in one tab | The other tabs of that browser open the login at once | #7 |
+| ★ A user logs in 11 times | Only the 10 newest sessions stay. The oldest ends first. | #3 |
 | Logout with no session | `200`, nothing to do (not an error page) | #7 |
 | Cookie is missing, edited, or has a random value | `401` | #7 |
 | Session is expired | `401`, same as no cookie. The expired row can be deleted. | #7 |
@@ -136,7 +138,7 @@ Length counts **characters**, not bytes. An emoji is one character. Leading and 
 | Edit my details with an email that another user has | `409` | #8 |
 | Change my password with a wrong current password | `400` on `current_password` | #8 |
 | Change my password, new one is too short | `400` on `new_password` | #8 |
-| After a password change | The other sessions of the user stay (we decided many sessions, Q3) | #8 |
+| ★ After a password change | The other sessions of the user end, and their tabs open the login. This session stays. | #8 |
 | ★ Delete my account with a wrong password | `400` on `password`. Nothing is deleted. | #8 |
 | ★ Delete my account | Everything the user made goes. Image files go. Logged out everywhere. | #8 |
 | The deleted user was online in the chat | The WebSocket closes. | #8 |

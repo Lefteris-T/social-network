@@ -1,10 +1,10 @@
 # Milestones and issues — social-network
 
-The 4 milestones and the 13 issues, in build order. `scripts/gitea-setup.sh` reads this file and creates them on Gitea.
+The 4 milestones and the 14 issues, in build order. `scripts/gitea-setup.sh` reads this file and creates them on Gitea.
 
 > **In short**
 >
-> - **13 issues in 4 milestones.** About 36 person-days. About 15.5 working days along the longest chain.
+> - **14 issues in 4 milestones.** About 37.5 person-days. About 15.5 working days along the longest chain.
 > - **Take the open issue with the lowest number whose Needs are in `dev`.**
 > - **One issue is Go and Vue together.** One branch per issue: `<username>/<n>`. Open a pull request to `dev`.
 > - **Only `hmim` reviews and merges.** Merges are fast-forward only.
@@ -34,7 +34,7 @@ Days count working days from the start, along the longest chain: #1 → #3 → #
 | M1 Base | #1–#4 | The two containers run on a lab PC. Every table exists. The empty Quasar shell loads. | 6.5 | 3.5 |
 | M2 Accounts and data | #5–#7 | Register and login work, also with GitHub or Google. Demo data loads. The hub and the rules exist. | 6.5 | 6.5 |
 | M3 Social network | #8–#12 | Every feature of the subject works, with edit and delete. | 21 | 13.5 |
-| M4 Release | #13 | The audit passes on a lab PC. Version v1.0.0 is on Gitea. | 2 | 15.5 |
+| M4 Release | #13–#14 | The audit passes on a lab PC. Version v1.0.0 is on Gitea. | 3.5 | 15.5 |
 
 ## Labels
 
@@ -267,23 +267,24 @@ The Go server gets its shared helpers and its image files. Every later issue bui
 ***
 
 ##### `backend/internal/app/http.go`
-- [ ] Add `writeJSON(w, status, v)`. Template: [httpx.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/httpx.go).
-- [ ] Add `writeError(w, status, message, fields)`. Use the flat shape of [PRD 3.3](PRD.md#33-errors), not rtf's shape.
+- [ ] Add `writeJSON(w, status, v)`. Optional template (private repo): [httpx.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/httpx.go).
+- [ ] Add `writeError(w, status, message, fields)`. Use the flat shape of [PRD 3.3](PRD.md#33-errors).
 - [ ] Leave out `fields` when it is empty. On a `500`, send "Something went wrong." and log the details.
 - [ ] Add `readJSON(w, r, dst) bool`. When it returns `false`, it has already written the error.
 - [ ] Answer `413` over 1 MB, and `400` for an empty or bad body. Ignore unknown fields.
 - [ ] Add `readPage(w, r, defaultLimit) (before, limit int64, ok bool)` for `?before=<id>&limit=<n>`.
 - [ ] Give `before = 0` when it is missing. It means: start from the newest.
 - [ ] Answer `400` when a value is not a positive whole number. Cut `limit` to 50.
-- [ ] Add `dbError(w, err)`: `404` for `sql.ErrNoRows`, `409` for a `UNIQUE` failure, `500` for the rest. Template: [errors.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/errors.go).
+- [ ] Add `dbError(w, err)`: `404` for `sql.ErrNoRows`, `409` for a `UNIQUE` failure, `500` for the rest. Optional template (private repo): [errors.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/errors.go).
 - [ ] Match the errors with `errors.Is`, so wrapped errors match too.
 - [ ] Add `recoverPanic(next)`. A panic answers `500` and logs the stack.
-- [ ] Add `notFound`: `404` JSON for an unknown `/api` path, `405` JSON for a wrong method. Template: `apiFallback` in [server.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/server/server.go).
-- [ ] Add `sessionCreate(w, r, userID)`. It saves a `sessions` row and sets the `sn_session` cookie. Template: [session.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/session.go). The `sessions` table comes with #2.
+- [ ] Add `notFound`: `404` JSON for an unknown `/api` path, `405` JSON for a wrong method. Optional template (private repo): `apiFallback` in [server.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/server/server.go).
+- [ ] Add `sessionCreate(w, r, userID)`. It saves a `sessions` row and sets the `sn_session` cookie. Optional template (private repo): [session.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/session.go). The `sessions` table comes with #2.
 - [ ] Make the token with `uuid.NewString()` of [google/uuid](https://pkg.go.dev/github.com/google/uuid). [gofrs/uuid](https://pkg.go.dev/github.com/gofrs/uuid/v5) works too. The row and the cookie last 7 days.
 - [ ] Set the cookie `HttpOnly`, `SameSite=Lax` and `Path=/`. Not `Secure`: the app runs on plain HTTP. See [MDN cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies) and [OWASP sessions](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
 - [ ] Delete the expired sessions, and this browser's old one, on each login. Keep the user's other sessions.
-- [ ] Leave out rtf's one-session rule, `revoke` and `OnRevoke`.
+- [ ] A user can have many sessions, one per browser. See [PRD Q3](PRD.md#10-decisions-and-open-questions).
+- [ ] Keep at most 10 sessions per user. On a login, delete the oldest ones above 10.
 - [ ] Add `sessionDelete(w, r)`. It deletes the row and clears the cookie.
 - [ ] Add `requireLogin(next)`. No session, or an expired one, answers `401`.
 - [ ] Put the user id in the request context. Read it with `sessionUserID(r)`.
@@ -293,12 +294,12 @@ The Go server gets its shared helpers and its image files. Every later issue bui
 
 ##### `backend/internal/app/images.go`
 - [ ] Add `readForm(w, r) bool` for multipart bodies. Over 11 MB, it answers `413`.
-- [ ] Add `imageSave(w, r, field) (name string, ok bool)`. A field with no file gives an empty name. Template: [media.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/media/media.go).
-- [ ] Accept only JPEG, PNG and GIF, by the file content, never the name. Else answer `415`. Template: [image_validation.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/image_validation.go).
+- [ ] Add `imageSave(w, r, field) (name string, ok bool)`. A field with no file gives an empty name. Optional template (private repo): [media.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/media/media.go).
+- [ ] Accept only JPEG, PNG and GIF, by the file content, never the name. Else answer `415`. Optional template (private repo): [image_validation.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/image_validation.go).
 - [ ] Answer `413` when the file is over 10 MB.
 - [ ] Name the file `uuid.NewString()` plus its extension. Save it in `<DATA_DIR>/uploads`, and return only the name.
 - [ ] Add `imageDelete(name)`. A file that is already missing is not an error.
-- [ ] Add `imageServe` for `GET /api/images/{name}`. Template: [media.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/media/media.go).
+- [ ] Add `imageServe` for `GET /api/images/{name}`. Optional template (private repo): [media.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/media/media.go).
 - [ ] Answer `404` for a missing file, or a name the server never makes. A `../` name never reaches the disk.
 - [ ] Send the right `Content-Type`, and `X-Content-Type-Options: nosniff`.
 
@@ -306,7 +307,7 @@ The Go server gets its shared helpers and its image files. Every later issue bui
 
 ##### `backend/internal/app/routes.go`, `backend/server.go`
 - [ ] Add the package variables `db *sql.DB` and `dataDir string`. `Start(database, dir)` sets them once.
-- [ ] Add `Routes() http.Handler`: one [`http.ServeMux`](https://pkg.go.dev/net/http#ServeMux) with [routing patterns](https://go.dev/blog/routing-enhancements), wrapped in `recoverPanic`. Template: [server.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/server/server.go).
+- [ ] Add `Routes() http.Handler`: one [`http.ServeMux`](https://pkg.go.dev/net/http#ServeMux) with [routing patterns](https://go.dev/blog/routing-enhancements), wrapped in `recoverPanic`. Optional template (private repo): [server.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/server/server.go).
 - [ ] Move `GET /api/health` from `server.go` into `Routes`. Add `GET /api/images/{name}`, behind `requireLogin`.
 - [ ] Send every other `/api/` path to `notFound`.
 - [ ] Add one marked spot per later issue: `// #6 rules-realtime`, `// #7 auth`, `// #8 profile-followers`, `// #9 posts`, `// #10 groups`, `// #11 chat`, `// #12 notifications`.
@@ -369,13 +370,13 @@ The Vue app gets its base: settings, the API helper, the store, the routes and t
 ***
 
 ##### `frontend/src/api.js`
-- [ ] Add `api.get`, `api.post`, `api.put` and `api.del`, with the cookie. Template: [api.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/core/api.js).
+- [ ] Add `api.get`, `api.post`, `api.put` and `api.del`, with the cookie. Optional template (private repo): [api.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/core/api.js).
 - [ ] Send a `FormData` body as it is, and any other body as JSON.
 - [ ] Never throw. Return `{ ok, status, data, message, fields }`, so pages need no `try`.
 - [ ] On `401`, reload the app at `/login`, unless it is already there. The reload clears every store.
 - [ ] Show every other error with [`Notify`](https://quasar.dev/quasar-plugins/notify), except form errors with `fields`.
 - [ ] Show "Cannot reach the server." when the network fails.
-- [ ] Add `wsConnect`, `wsClose`, `wsOn(type, fn)` and `wsSend(type, data)`. Template: [ws.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/core/ws.js). See [MDN WebSocket](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket).
+- [ ] Add `wsConnect`, `wsClose`, `wsOn(type, fn)` and `wsSend(type, data)`. Optional template (private repo): [ws.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/core/ws.js). See [MDN WebSocket](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket).
 - [ ] Make `wsOn` return a function that removes the listener. Pages call it in `onUnmounted`.
 - [ ] Reconnect with backoff. On close code `4001`, reload the app at `/login` instead.
 - [ ] Show every WebSocket `error` message with `Notify`.
@@ -439,7 +440,7 @@ Every member and the auditor get the same demo data after a clean start.
 ***
 
 ##### `backend/internal/db/migrations/sqlite/000005_seed_data.up.sql`, `.down.sql`
-- [ ] Add the rows of the table below. Template: [dev.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/server/dev.go). Use plain [SQL of SQLite](https://www.sqlite.org/lang.html).
+- [ ] Add the rows of the table below. Optional template (private repo): [dev.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/server/dev.go). Use plain [SQL of SQLite](https://www.sqlite.org/lang.html).
 - [ ] Read why each row exists in [plan.md → Demo λογαριασμοί](resources/plan.md#demo-λογαριασμοί).
 - [ ] Use fixed ids for the users, groups, events and named posts. Later issues refer to them.
 - [ ] Give all three users this bcrypt hash of `password123`:
@@ -502,18 +503,21 @@ The server gets the "who sees what" rules and the WebSocket hub. Later issues ca
 ***
 
 ##### `backend/internal/app/ws.go`, `backend/internal/app/routes.go` (only the #6 spot)
-- [ ] Add `wsServe` for `GET /ws`, behind `requireLogin`. No session: `401`, before the upgrade. Template: [hub.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/hub/hub.go). See [gorilla/websocket](https://pkg.go.dev/github.com/gorilla/websocket) and its [chat example](https://github.com/gorilla/websocket/tree/main/examples/chat).
+- [ ] Add `wsServe` for `GET /ws`, behind `requireLogin`. No session: `401`, before the upgrade. Optional template (private repo): [hub.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/hub/hub.go). See [gorilla/websocket](https://pkg.go.dev/github.com/gorilla/websocket) and its [chat example](https://github.com/gorilla/websocket/tree/main/examples/chat).
 - [ ] Keep gorilla's default `CheckOrigin`. Never accept every origin. See [OWASP WebSocket](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
 - [ ] Keep every tab of every user in a package map, with a mutex.
+- [ ] Keep the `sn_session` token of each tab with it. `wsCloseSession` needs it.
 - [ ] Give each tab one reader and one writer. Only the writer writes to the socket.
-- [ ] Keep rtf's ping and pong. A tab that stays silent for 60 seconds is closed.
+- [ ] Send a ping every 50 seconds. A tab that sends no pong or message for 60 seconds is closed.
 - [ ] Close a tab whose send buffer is full. A slow tab never blocks the others.
-- [ ] Read each message as `{"type": "...", "data": {...}}`. Template: [realtime.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/realtime.go).
+- [ ] Call `SetReadLimit` with 16 KB on each tab. A longer message closes the tab. gorilla sets no limit by default.
+- [ ] Read each message as `{"type": "...", "data": {...}}`. Optional template (private repo): [realtime.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/core/realtime.go).
 - [ ] Add `wsHandle(type, fn)`: `fn` gets the user id and the raw `data`. Later issues call it from an `init()` in their own file.
 - [ ] Answer bad JSON or an unknown `type` with an `error` message. Keep the connection.
 - [ ] Send the error of a handler to its tab, as an `error` message too.
 - [ ] Add `wsSendUser(userID, type, data)` and `wsSendUsers(userIDs, type, data)`. They reach every tab of each user.
 - [ ] Add `wsCloseUser(userID)`. It closes every tab of the user with code `4001`. #8 calls it.
+- [ ] Add `wsCloseSession(token)`. It closes every tab of that session with code `4001`. #7 and #8 call it.
 - [ ] Add `notify(userID int64, typ string, fromID, refID int64)`. It saves a notification and sends it as `notification.new`.
 - [ ] Skip `notify` when `userID` equals `fromID`. Delete an older identical row first: one open item per pair.
 - [ ] Use `0` as `refID` when there is nothing to point to.
@@ -554,6 +558,7 @@ Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty
 Live delivery needs a login, so #11 and #12 test it with two browsers.
 - [ ] Run `curl -i http://localhost:3000/ws`. You see `401`.
 - [ ] Search the code for `CheckOrigin`. No function sets it to always `true`.
+- [ ] Search the code for `SetReadLimit`. It is set to 16 KB for each tab.
 - [ ] **Bonus, if done:** in `backend/`, `go test ./internal/app/...` passes.
 
 ### #7 — [accounts] Auth
@@ -575,24 +580,25 @@ Users register, log in and log out. A login stays until logout, in every browser
 
 ##### `backend/internal/app/auth.go`, `backend/internal/app/routes.go` (only the #7 spot)
 - [ ] Add `type user struct` with JSON tags: `id`, every register field except the password, and `is_public`. #8 reuses it.
-- [ ] Add `POST /api/register`, as a multipart form read with `readForm`. Template: [handlers.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/identity/handlers.go).
-- [ ] Check every field with [edge-cases.md → Limits we assume](resources/edge-cases.md#limits-we-assume). Answer `400` with `fields`. Template: [validate.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/identity/validate.go).
+- [ ] Add `POST /api/register`, as a multipart form read with `readForm`. Optional template (private repo): [handlers.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/identity/handlers.go).
+- [ ] Check every field with [edge-cases.md → Limits we assume](resources/edge-cases.md#limits-we-assume). Answer `400` with `fields`. Optional template (private repo): [validate.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/identity/validate.go).
 - [ ] Save the email in lower case. Make `is_public` required.
 - [ ] Save the avatar with `imageSave`. If the insert fails, delete the file again.
-- [ ] Hash the password with [bcrypt](https://pkg.go.dev/golang.org/x/crypto/bcrypt). Template: [store.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/identity/store.go).
+- [ ] Hash the password with [bcrypt](https://pkg.go.dev/golang.org/x/crypto/bcrypt). Optional template (private repo): [store.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/identity/store.go).
 - [ ] Answer `409` with `fields.email` when the email is taken.
 - [ ] Log the new user in at once with `sessionCreate`. Answer `201` with the user. See [OWASP sessions](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
 - [ ] Add `POST /api/login`, with `email` and `password` in JSON.
 - [ ] Answer `401` "Wrong email or password." for a wrong password and for an unknown email.
 - [ ] Run one bcrypt compare for an unknown email too. Both cases then take the same time.
 - [ ] Add `POST /api/logout`. Answer `200`, also without a session.
+- [ ] On logout, read the `sn_session` token first. Call `sessionDelete`, then `wsCloseSession` with that token. Every tab of that browser opens `/login`.
 - [ ] Add `GET /api/me` behind `requireLogin`. Answer the logged-in user.
 - [ ] Add the four routes under the `// #7 auth` spot. Commit `go.mod` and `go.sum` with `auth.go`.
 
 ***
 
 ##### `frontend/src/pages/AuthPage.vue`, `frontend/src/router/routes.js` (only the #7 spot)
-- [ ] Show the login form on `/login` and the register form on `/register`. Link each to the other. Template: [login.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/identity/login.js), [register.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/identity/register.js). Guide: [Vue 3](https://vuejs.org/guide/introduction.html).
+- [ ] Show the login form on `/login` and the register form on `/register`. Link each to the other. Optional template (private repo): [login.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/identity/login.js), [register.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/identity/register.js). Guide: [Vue 3](https://vuejs.org/guide/introduction.html).
 - [ ] Build both with [`QForm`](https://quasar.dev/vue-components/form) and [`QInput`](https://quasar.dev/vue-components/input). Send the register form as `FormData`.
 - [ ] Ask for every register field. Pick the date of birth with `type="date"`.
 - [ ] Take the avatar with [`QFile`](https://quasar.dev/vue-components/file): JPEG, PNG or GIF only. #8 shows it with [`QAvatar`](https://quasar.dev/vue-components/avatar).
@@ -618,15 +624,15 @@ Users register, log in and log out. A login stays until logout, in every browser
 
 ##### Bonus, not required: GitHub login (`backend/internal/app/auth.go`, `.env.example`, `compose.yaml`, `frontend/src/pages/AuthPage.vue`)
 Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty in your PR.
-- [ ] Read `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` from the env. Template: [oauth_flow.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/oauth_flow.go). See [GitHub OAuth apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps). [Google](https://developers.google.com/identity/protocols/oauth2/web-server) works too, but one provider is enough.
+- [ ] Read `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` from the env. Optional template (private repo): [oauth_flow.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/oauth_flow.go). See [GitHub OAuth apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps). [Google](https://developers.google.com/identity/protocols/oauth2/web-server) works too, but one provider is enough.
 - [ ] Add `GET /api/auth/github`. Without the two values, answer `404` "GitHub login is not set up."
 - [ ] Send the user to GitHub with a random `state`, kept in a short `HttpOnly` [cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies). Make it with [google/uuid](https://pkg.go.dev/github.com/google/uuid) or [gofrs/uuid](https://pkg.go.dev/github.com/gofrs/uuid/v5).
 - [ ] Build the callback URL from `r.Host`: `http://<host>/api/auth/github/callback`.
-- [ ] Add `GET /api/auth/github/callback`. A missing or wrong `state` gives `400`, and no session. Template: [oauth_handlers.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/oauth_handlers.go).
-- [ ] Take the primary verified email from GitHub. Template: [oauth_provider.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/oauth_provider.go).
+- [ ] Add `GET /api/auth/github/callback`. A missing or wrong `state` gives `400`, and no session. Optional template (private repo): [oauth_handlers.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/oauth_handlers.go).
+- [ ] Take the primary verified email from GitHub. Optional template (private repo): [oauth_provider.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/oauth_provider.go).
 - [ ] Redirect to `/login?error=github` when the user cancels, and `/login?error=email` without a verified email.
 - [ ] Log in a known email at once, then redirect to `/`.
-- [ ] Keep a new email in memory for 10 minutes, behind the `HttpOnly` cookie `sn_oauth`. Template: [oauth_store.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/oauth_store.go).
+- [ ] Keep a new email in memory for 10 minutes, behind the `HttpOnly` cookie `sn_oauth`. Optional template (private repo): [oauth_store.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/oauth_store.go).
 - [ ] Redirect a new email to `/register?email=<email>`. `POST /api/register` then takes the email from `sn_oauth`, not the form.
 - [ ] Forget the entry and clear `sn_oauth` after that register.
 - [ ] Add `GITHUB_CLIENT_ID=` and `GITHUB_CLIENT_SECRET=` to `.env.example`, both empty.
@@ -645,6 +651,7 @@ Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty
 - [ ] Log in as `helen@test.com` / `password123`. You land on `/`.
 - [ ] In a second browser, log in as `kostas@test.com` / `password123`. Refresh both. Each keeps its user.
 - [ ] Log out in one browser. Refresh the other. It is still logged in.
+- [ ] Open the app in two tabs of one browser. Log out in one tab. The other tab opens `/login` at once.
 - [ ] Run `curl -i http://localhost:3000/api/me`. You see `401`.
 - [ ] **Bonus, if done:** fill `.env` from `.env.example`, and run `./scripts/docker.sh`. Click "Login with GitHub".
 - [ ] **Bonus, if done:** a new GitHub email opens the register form, with the email filled. A known email logs in.
@@ -697,15 +704,16 @@ Users open profiles, follow each other, and manage their own account.
 
 ##### `backend/internal/app/users.go`, `backend/internal/app/images.go` (only `imageCleanup`)
 - [ ] Add `GET /api/users`: every user, with `id`, names, nickname and avatar. No email.
-- [ ] Add `GET /api/users/{id}`: `400` for a bad id, `404` for no user. Template: [profile.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/profile/profile.go).
+- [ ] Add `GET /api/users/{id}`: `400` for a bad id, `404` for no user. Optional template (private repo): [profile.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/profile/profile.go).
 - [ ] Always send `id`, names, nickname, avatar, `is_public` and `can_see`. Send the rest only when `canSeeProfile` is true.
 - [ ] Add `i_follow` and `follows_me` to that answer: `none`, `pending` or `accepted`.
 - [ ] On your own profile, also send `created_groups`: the titles of the groups you created.
 - [ ] Add `PUT /api/me/privacy` with `is_public`. Pending requests stay pending.
 - [ ] Add `PUT /api/me`: a multipart form with every register field except the password. Reuse the checks of `auth.go`.
 - [ ] Answer `409` with `fields.email` for a taken email. Save a new avatar, then run `imageCleanup`.
-- [ ] Add `PUT /api/me/password` with `current_password` and `new_password`. Keep the other sessions.
+- [ ] Add `PUT /api/me/password` with `current_password` and `new_password`.
 - [ ] Answer `400` on `current_password` when it is wrong. Check `new_password` as the register does.
+- [ ] After a good change, delete the user's other sessions. Call `wsCloseSession` for each. Keep this session. See [ASVS V3.3.3](https://github.com/OWASP/ASVS/blob/v4.0.3/4.0/en/0x12-V3-Session-management.md).
 - [ ] Add `DELETE /api/me` with `password`. A wrong password gives `400`, and nothing is deleted.
 - [ ] Delete the user row. The cascade removes everything the user made, and the groups the user created.
 - [ ] Then run `imageCleanup` and `wsCloseUser`, and clear the cookie.
@@ -728,7 +736,7 @@ Users open profiles, follow each other, and manage their own account.
 ***
 
 ##### `frontend/src/pages/ProfilePage.vue`, `frontend/src/router/routes.js`, `frontend/src/layouts/MainLayout.vue` (only the #8 spots)
-- [ ] Load `GET /api/users/{id}`, and load again when the `id` changes. Template: [index.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/profile/index.js). Guides: [Vue 3](https://vuejs.org/guide/introduction.html), [Pinia](https://pinia.vuejs.org/core-concepts/).
+- [ ] Load `GET /api/users/{id}`, and load again when the `id` changes. Optional template (private repo): [index.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/profile/index.js). Guides: [Vue 3](https://vuejs.org/guide/introduction.html), [Pinia](https://pinia.vuejs.org/core-concepts/).
 - [ ] Show the avatar with [`QAvatar`](https://quasar.dev/vue-components/avatar), the names and the nickname. Show the rest when `can_see` is true.
 - [ ] Show one follow button: Follow, Requested (a click cancels), or Unfollow.
 - [ ] Show Accept and Decline when `follows_me` is `pending`.
@@ -762,6 +770,7 @@ Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty
 - [ ] As kostas, switch to public on `/profile/2`, then back to private.
 - [ ] Edit your nickname. It shows at once. Try the email of another user. You see a message under the email box.
 - [ ] Change the password with a wrong current password. You see a message under that box.
+- [ ] Register a new user. Log in as it in a second browser. In the first, change the password. The second opens `/login` at once. The first stays logged in.
 - [ ] Register a new user, then delete that account with its password. You land on `/login`. Its login fails now.
 - [ ] **Bonus, if done:** Unfollow and the privacy switch ask "Are you sure?" first.
 - [ ] **Bonus, if done:** after the Accept, `SELECT type FROM notifications WHERE user_id = 2;` shows `follow_accepted`.
@@ -784,9 +793,9 @@ Users write posts and comments, with an image or a GIF. The author chooses who s
 ***
 
 ##### `backend/internal/app/posts.go`, `backend/internal/app/routes.go` (only the #9 spot)
-- [ ] Load posts with their author in one query: `id`, names, nickname, avatar. Template: [store.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/forum/store.go).
+- [ ] Load posts with their author in one query: `id`, names, nickname, avatar. Optional template (private repo): [store.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/forum/store.go).
 - [ ] Add `GET /api/feed` with `readPage(w, r, 20)`: the posts outside groups, with `visiblePost`, newest first.
-- [ ] Add `POST /api/posts`: a multipart form with `body`, `privacy`, `viewers` and `image`. Template: [handlers.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/forum/handlers.go), [image_handlers.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/image_handlers.go).
+- [ ] Add `POST /api/posts`: a multipart form with `body`, `privacy`, `viewers` and `image`. Optional template (private repo): [handlers.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/forum/handlers.go), [image_handlers.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/image_handlers.go).
 - [ ] Answer `400` when a post has no text and no image. Check the text with [Limits we assume](resources/edge-cases.md#limits-we-assume).
 - [ ] Accept only `public`, `almost_private` and `private` as `privacy`. Anything else: `400`.
 - [ ] Make `private` need at least one viewer. Each viewer must be an accepted follower, else `400` on `viewers`.
@@ -820,7 +829,7 @@ Users write posts and comments, with an image or a GIF. The author chooses who s
 
 ##### `frontend/src/pages/FeedPage.vue`, `frontend/src/router/routes.js`, `frontend/src/pages/ProfilePage.vue` (only the #9 spots)
 - [ ] Show `PostForm` at the top of `FeedPage`. Put a new post at the top of the list.
-- [ ] Load the feed with [`QInfiniteScroll`](https://quasar.dev/vue-components/infinite-scroll): 20 at a time, `before` = the last id. Template: [feed.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/forum/feed.js).
+- [ ] Load the feed with [`QInfiniteScroll`](https://quasar.dev/vue-components/infinite-scroll): 20 at a time, `before` = the last id. Optional template (private repo): [feed.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/forum/feed.js).
 - [ ] Stop loading when a page comes back empty. Show "Nothing here yet." for an empty feed.
 - [ ] Show each post with `PostCard`. Remove a card on `deleted`.
 - [ ] Replace `IndexPage` with `FeedPage` at `/`, and delete `IndexPage.vue`.
@@ -940,12 +949,12 @@ Users send messages to each other in real time.
 ##### `backend/internal/app/chat.go`, `backend/internal/app/routes.go` (only the #11 spot)
 - [ ] Register `chat.send` with `wsHandle`, in an `init()`. See [gorilla/websocket](https://pkg.go.dev/github.com/gorilla/websocket) and its [chat example](https://github.com/gorilla/websocket/tree/main/examples/chat).
 - [ ] Check the text with [Limits we assume](resources/edge-cases.md#limits-we-assume). Return an error for yourself, or when `canMessage` is false.
-- [ ] Save a private message first, then send `chat.message` to every tab of both users. Template: [store.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/chat/store.go), [chat.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/chat/chat.go).
+- [ ] Save a private message first, then send `chat.message` to every tab of both users. Optional template (private repo): [store.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/chat/store.go), [chat.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/chat/chat.go).
 - [ ] For a `group_id`, check `isMember`, save, then send `chat.message` to every member.
-- [ ] Add `GET /api/chats`: every user you can message, and every group you are in. Template: [contacts.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/presence/contacts.go).
+- [ ] Add `GET /api/chats`: every user you can message, and every group you are in. Optional template (private repo): [contacts.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/presence/contacts.go).
 - [ ] Give each chat its last message time and unread count. Put the newest first, empty chats last.
 - [ ] Count as unread the messages after `last_read_id` in `chat_reads`, sent by someone else.
-- [ ] Add `GET /api/chats/users/{id}/messages` and `GET /api/chats/groups/{id}/messages` with `readPage(w, r, 10)`. Template: [handlers.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/chat/handlers.go).
+- [ ] Add `GET /api/chats/users/{id}/messages` and `GET /api/chats/groups/{id}/messages` with `readPage(w, r, 10)`. Optional template (private repo): [handlers.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/chat/handlers.go).
 - [ ] Keep old private messages readable after an unfollow. A non-member of a group gets `404`.
 - [ ] Add `POST /api/chats/users/{id}/read` and `POST /api/chats/groups/{id}/read`. Save the newest message as `last_read_id`.
 - [ ] Send `chat.read` to every tab of this user, with `peer_id` or `group_id`.
@@ -955,7 +964,7 @@ Users send messages to each other in real time.
 
 ##### `frontend/src/components/ChatBox.vue`, `frontend/src/pages/ChatPage.vue`, `frontend/src/router/routes.js`, `frontend/src/layouts/MainLayout.vue`, `frontend/src/pages/GroupPage.vue` (only the #11 spots)
 - [ ] Take a `peerId` or a `groupId` prop in `ChatBox`, and load that history. Guides: [Vue 3](https://vuejs.org/guide/introduction.html), [Pinia](https://pinia.vuejs.org/core-concepts/).
-- [ ] Show the messages with [`QChatMessage`](https://quasar.dev/vue-components/chat). Your own go on the right. Template: [index.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/chat/index.js).
+- [ ] Show the messages with [`QChatMessage`](https://quasar.dev/vue-components/chat). Your own go on the right. Optional template (private repo): [index.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/chat/index.js).
 - [ ] Load older messages on scroll up with [`QInfiniteScroll`](https://quasar.dev/vue-components/infinite-scroll) and `reverse`. Keep the scroll position.
 - [ ] Rely on `QInfiniteScroll` to space out the loads. It needs no throttle of its own.
 - [ ] Send with `wsSend('chat.send', ...)`. Add each `chat.message` of this chat. See [MDN WebSocket](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket). An `error` message shows with [`Notify`](https://quasar.dev/quasar-plugins/notify), from `api.js`.
@@ -976,13 +985,13 @@ Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty
 - [ ] Add `PUT` and `DELETE /api/messages/{id}` for the sender. Others get `403`, a missing message `404`.
 - [ ] Save `edited_at` on edit. Send `chat.updated` or `chat.deleted` to everyone in the chat.
 - [ ] Add both routes under the `// #11 chat` spot.
-- [ ] Register `typing` with `wsHandle`. Ignore it when `canMessage` is false. Save nothing. Template: [typing.go](https://platform.zone01.gr/git/hmim/real-time-forum-typing-in-progress/src/branch/main/internal/typing/typing.go).
+- [ ] Register `typing` with `wsHandle`. Ignore it when `canMessage` is false. Save nothing. Optional template (private repo): [typing.go](https://platform.zone01.gr/git/hmim/real-time-forum-typing-in-progress/src/branch/main/internal/typing/typing.go).
 - [ ] Send `typing` to the other user, with `from`, `nickname` and `active`. Use the first name when there is no nickname.
-- [ ] Send `typing` from a private `ChatBox` at most every 2 seconds. Use `throttle` from [Quasar utils](https://quasar.dev/quasar-utils/other-utils). Template: [index.js](https://platform.zone01.gr/git/hmim/real-time-forum-typing-in-progress/src/branch/main/web/js/typing/index.js).
+- [ ] Send `typing` from a private `ChatBox` at most every 2 seconds. Use `throttle` from [Quasar utils](https://quasar.dev/quasar-utils/other-utils). Optional template (private repo): [index.js](https://platform.zone01.gr/git/hmim/real-time-forum-typing-in-progress/src/branch/main/web/js/typing/index.js).
 - [ ] Send `active: false` 1.5 seconds after the last key. Use `debounce` from the same utils.
 - [ ] Add Edit and Delete to your own messages, in a `QMenu`. Ask "Are you sure?" with [`Dialog`](https://quasar.dev/quasar-plugins/dialog).
 - [ ] Show "edited". Change or remove a message on `chat.updated` and `chat.deleted`.
-- [ ] Show "<user> is typing…" under the messages. Hide it after 5 seconds. Template: [typing.css](https://platform.zone01.gr/git/hmim/real-time-forum-typing-in-progress/src/branch/main/web/css/typing.css).
+- [ ] Show "<user> is typing…" under the messages. Hide it after 5 seconds. Optional template (private repo): [typing.css](https://platform.zone01.gr/git/hmim/real-time-forum-typing-in-progress/src/branch/main/web/css/typing.css).
 
 #### Done when
 - [ ] Delete `backend/data/` for a clean seed. Start `go run -race .` in `backend/` and `npm run dev` in `frontend/`.
@@ -1061,10 +1070,11 @@ The audit passes on a lab PC. Version v1.0.0 is on Gitea.
 | # | Issue | Slug | Labels | Needs | Days |
 |---|---|---|---|---|---|
 | 13 | Release | `release` | `docs` | #1–#12 | 2 |
+| 14 | Security check | `security` | `backend` · `frontend` · `bonus` | #7, #8 | 1.5 |
 
-2 person-days. M4 ends about day 15.5.
+3.5 person-days. M4 ends about day 15.5. #14 is a bonus: #13 does not wait for it.
 
-Audit parts: every question, again, on a lab PC.
+Audit parts: every question, again, on a lab PC. #14 is no audit part: it is our own extra.
 
 ### #13 — [release] Release
 
@@ -1083,13 +1093,13 @@ The whole audit passes on a lab PC, and version v1.0.0 is on Gitea.
 
 ##### `README.md`
 - [ ] On a lab PC, clone `dev`. Run every audit step of the README, in order.
-- [ ] Correct every command that differs on the lab PC. Keep the format of graphql's README. Template: [README.md](https://platform.zone01.gr/git/hmim/graphql/src/branch/main/README.md).
+- [ ] Correct every command that differs on the lab PC. Keep the format that `README.md` has now. Optional template (private repo): [README.md](https://platform.zone01.gr/git/hmim/graphql/src/branch/main/README.md).
 - [ ] Check the [Dockerfile](https://docs.docker.com/reference/dockerfile/), [Compose](https://docs.docker.com/compose/) and [podman compose](https://docs.podman.io/en/latest/markdown/podman-compose.1.html) docs when a step fails.
 
 ***
 
 ##### `docs/audit-walkthrough.md`
-- [ ] Rewrite it for three browsers: helen, kostas and lefteris. Template: [audit-walkthrough.md](https://platform.zone01.gr/git/hmim/graphql/src/branch/main/docs/audit-walkthrough.md).
+- [ ] Rewrite it for three browsers: helen, kostas and lefteris. Optional template (private repo): [audit-walkthrough.md](https://platform.zone01.gr/git/hmim/graphql/src/branch/main/docs/audit-walkthrough.md).
 - [ ] Keep every question of [audit.md](resources/audit.md), in its order. Use the names the running app shows.
 - [ ] Start from a clean seed: `docker compose down -v`, then `./scripts/docker.sh`.
 - [ ] Register one new account, only for the register check.
@@ -1123,7 +1133,7 @@ The whole audit passes on a lab PC, and version v1.0.0 is on Gitea.
 - [ ] Merge this branch into `dev`, fast-forward only.
 - [ ] Merge `dev` into `main`, fast-forward only.
 - [ ] Set `main` as the default branch. Auditors clone the default branch.
-- [ ] Create the release `v1.0.0` on `main`. Write its notes in the Gitea form. Template: [v1.0.0.md](https://platform.zone01.gr/git/hmim/graphql/src/branch/main/docs/releases/v1.0.0.md).
+- [ ] Create the release `v1.0.0` on `main`. Write its notes in the Gitea form. Optional template (private repo): [v1.0.0.md](https://platform.zone01.gr/git/hmim/graphql/src/branch/main/docs/releases/v1.0.0.md).
 
 #### Done when
 These checks come from [PRD 6 Acceptance](PRD.md#6-acceptance).
@@ -1139,3 +1149,100 @@ These checks come from [PRD 6 Acceptance](PRD.md#6-acceptance).
 - [ ] In `frontend/`, run `npm audit --omit=dev`. [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) finds no high or critical issue.
 - [ ] The README and the docs match the finished project.
 - [ ] The release `v1.0.0` is on Gitea, and `main` is the default branch.
+
+### #14 — [release] Security check
+
+We test the app against the [OWASP Top 10:2025](https://top10.owasp.org/2025/), and close the gaps we find.
+- **Why:** the audit does not test security. The app holds private posts, chats and profiles. We test it ourselves.
+- **Most risks are already handled** in #1–#13. The table "Already covered" says where.
+- **Only #1 and #2 are merged now.** The other rows are To do lines of their issue. Check each row in the code when its issue is in `dev`.
+- This issue proves each row with one check. It also closes four gaps: slow clients, missing security headers, endless wrong logins and missing log lines.
+- **Bonus, not required.** #13 does not wait for it. Finish it before #13 if you can.
+
+#### Why many sessions need care
+A user can have many sessions ([PRD Q3](PRD.md#10-decisions-and-open-questions)). Each browser keeps its own login for 7 days. This brings three risks:
+- A stolen cookie works until it expires, or until the user logs out in that browser.
+- A script can log in again and again, and fill the `sessions` table.
+- A WebSocket tab stays open after its session ends, and keeps receiving messages.
+
+| Risk | What we do | Issue |
+|---|---|---|
+| A stolen cookie | The cookie is `HttpOnly`. Each login makes a new random token. The session ends after 7 days, or at logout. | #3, #7 |
+| A stolen cookie, after the owner changes the password | The password change ends the other sessions. | #8 |
+| Too many sessions | At most 10 per user. The oldest ends first. | #3 |
+| A tab that outlives its session | Logout closes the tabs of that session. A password change closes the tabs of the other sessions. | #6, #7, #8 |
+| A deleted account | `wsCloseUser` closes every tab of the user. | #6, #8 |
+
+One risk stays. The app runs on plain HTTP, so the cookie has no `Secure` flag. Someone on the same network can read it. We accept this for the audit. On HTTPS, add `Secure`.
+
+#### Already covered
+Each row is a risk and the issue that handles it. The category is the closest match in OWASP Top 10:2025.
+
+| OWASP 2025 | Risk | What we do | Issue |
+|---|---|---|---|
+| A01 Broken Access Control | A user opens a private post or profile by its id | Every rule is in SQL: `visiblePost`, `canSeeProfile`, `isMember`. The Vue pages never decide. | #6, #8, #9, #10 |
+| A01 Broken Access Control | A user writes to someone they may not, or fakes the sender | `canMessage` and `isMember` run on the server. The sender is the logged-in user, never a field of the message. | #6, #11 |
+| A01 Broken Access Control | Another website opens our WebSocket | The login is checked before the upgrade. gorilla's default `CheckOrigin` stays. | #6 |
+| A02 Security Misconfiguration | The backend runs as root, or serves the database | The backend runs as user `10001`. The database is in `/data`, away from the web files. Only Caddy has a published port. | #1, #2 |
+| A02 Security Misconfiguration | The database or the uploads reach git | `.gitignore` covers `/backend/data/` and `uploads/`. | #1 |
+| A03 Software Supply Chain Failures | A bad package runs code at install, or has a known hole | `npm ci --ignore-scripts`. `go.sum` and `package-lock.json` pin the versions. `govulncheck` and `npm audit` run in #13. | #1, #13 |
+| A04 Cryptographic Failures | A weak password hash, or a guessable token | bcrypt for passwords. `uuid.NewString()` for tokens. | #3, #7 |
+| A05 Injection | SQL injection | Every value is a `?` in SQL. | every backend issue |
+| A05 Injection | A script in a post, name or message (XSS) | `{{ }}` in Vue, never `v-html`. #9 tests it with a `<script>` post. | #9 |
+| A06 Insecure Design | A fake image, a huge file or a huge body | The file type comes from its content. Random UUID name. `nosniff`. A login to read it. 10 MB image, 1 MB JSON. | #3 |
+| A06 Insecure Design | A huge WebSocket message | `SetReadLimit` of 16 KB on each tab. | #6 |
+| A07 Authentication Failures | Find out which emails exist | One message for a wrong password and an unknown email. One bcrypt compare in both cases. | #7 |
+| A07 Authentication Failures | A session that stays after logout or expiry | `sessionDelete` removes the row. `requireLogin` refuses an expired row. | #3, #7 |
+| A10 Mishandling of Exceptional Conditions | A panic or a database error shows details, or lets a request through | `recoverPanic`. "Something went wrong." The rules return `false` on a database error. | #3, #6 |
+
+#### To do
+- [ ] Set yourself as assignee.
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/14`
+- [ ] Commit each file on its own, e.g. `fix(server): set ReadHeaderTimeout`. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+
+***
+
+##### `backend/server.go`
+- [ ] Set `ReadHeaderTimeout` to 10 seconds on the `http.Server`. A client that sends its headers slowly is cut off. See [http.Server](https://pkg.go.dev/net/http#Server).
+
+***
+
+##### `frontend/Caddyfile`
+- [ ] Add a [`header`](https://caddyserver.com/docs/caddyfile/directives/header) block for every answer: `X-Content-Type-Options nosniff`, `X-Frame-Options DENY` and `Referrer-Policy same-origin`.
+- [ ] Add a `Content-Security-Policy` that allows only our own files. Build the app and open every page. Fix each error that the browser console shows.
+- [ ] Optional: run Caddy as a user that is not root. Skip it if it breaks the run on a lab PC.
+
+***
+
+##### `backend/internal/app/auth.go`, `backend/internal/app/ws.go`, `docs/PRD.md`, `docs/resources/edge-cases.md`
+- [ ] Limit the failed logins: 5 for one email from one address in 15 minutes. Then answer `429` with a `Retry-After` header. Keep the count in memory, with a mutex. See the [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html).
+- [ ] Take the address from `X-Forwarded-For`. Caddy sets it. `r.RemoteAddr` is the address of Caddy, the same for every user. A header that the client sends must not change the result.
+- [ ] Add `429` to the table of [PRD 3.3](PRD.md#33-errors).
+- [ ] Log one line for each failed login: the time, the address and the email. Never the password. See the [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
+- [ ] In `wsServe`, log the error of `Upgrade`. A refused origin then shows in the log.
+- [ ] Add one ★ row to [edge-cases.md](resources/edge-cases.md) for the `429` and one for the headers. #13 copies every ★ row to the Xtras Board.
+
+#### Done when
+Start from a clean seed: `docker compose down -v`, then `./scripts/docker.sh`.
+- [ ] `docker logs backend` shows no error.
+- [ ] Run `docker exec backend id -u`. You see `10001`.
+- [ ] With only the containers running, run `curl -i http://localhost:8080/api/health`. It fails. Only Caddy has a port.
+- [ ] Run `curl -I http://localhost:3000/`. You see `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Content-Security-Policy`.
+- [ ] Log in as helen at `http://localhost:3000`. Open Feed, Groups, a group, Chat and a profile. The console shows no CSP error.
+- [ ] In DevTools, Network, WS: the chat socket shows `101`. Our own origin passes the check through Caddy.
+- [ ] In DevTools, Application, Cookies: `sn_session` shows `HttpOnly` and `SameSite` `Lax`.
+- [ ] Copy the `sn_session` value. Run `curl -i -H "Cookie: sn_session=<value>" -H "Origin: http://evil.example" -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" http://localhost:3000/ws`. You see `403`.
+- [ ] In the console of the open app, run `const w = new WebSocket('ws://localhost:3000/ws'); w.onclose = e => console.log(e.code); w.onopen = () => w.send('x'.repeat(20000))`. You see `1009`.
+- [ ] Log in as lefteris. Call `GET /api/posts/3/comments` and `GET /api/users/2/posts` with his cookie. Both give `404`.
+- [ ] Run `for i in $(seq 11); do curl -s -o /dev/null -X POST http://localhost:3000/api/login -H 'Content-Type: application/json' -d '{"email":"helen@test.com","password":"password123"}'; done`. Then run `docker exec backend sqlite3 /data/social-network.db "SELECT COUNT(*) FROM sessions WHERE user_id = 1;"`. You see `10`.
+- [ ] Run `docker exec backend sqlite3 /data/social-network.db "UPDATE sessions SET expires_at = '2000-01-01 00:00:00' WHERE user_id = 1;"`. Refresh helen's browser. You land on `/login`.
+- [ ] Run `for i in $(seq 6); do curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:3000/api/login -H 'Content-Type: application/json' -d '{"email":"kostas@test.com","password":"wrong"}'; done`. You see `401` five times, then `429`. Run `docker compose restart backend` after it.
+- [ ] Run the same loop again, with `-H 'X-Forwarded-For: 1.2.3.4'` added. The sixth answer is still `429`. Run `docker compose restart backend` after it.
+- [ ] `docker logs backend` shows one line for each wrong login and for the refused WebSocket. No line has a password.
+- [ ] Run the `govulncheck` and `npm audit` checks of #13 now. Fix each finding, or write in the PR why not.
+
+#### Sources
+- [OWASP Top 10:2025](https://top10.owasp.org/2025/): the risk names in the tables. It also lists an unsafe file upload under [A06 Insecure Design](https://top10.owasp.org/2025/A06_2025-Insecure_Design/).
+- [OWASP ASVS 4.0.3, V3 Session management](https://github.com/OWASP/ASVS/blob/v4.0.3/4.0/en/0x12-V3-Session-management.md): V3.3.3 asks to offer an end to the other sessions after a password change. We always end them.
+- [Caddy `reverse_proxy`](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy): Caddy passes the `Host` header on unchanged and sets `X-Forwarded-For`. The origin check and the login limit rely on this.
+- OWASP cheat sheets: [Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), [Logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html), [Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [WebSocket Security](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
