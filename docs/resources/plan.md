@@ -17,14 +17,14 @@
 
 - **Stack:** Go, SQLite και golang-migrate, με τα migrations μέσα στο binary (`go:embed`). Vue 3, Quasar 2 και Pinia σε απλή JavaScript. Caddy στο frontend container, gorilla/websocket. Δες «Stack».
 - **Ελάχιστα αρχεία:** ένα Go package (`internal/app`), ένα αρχείο ανά ενότητα του subject, 6 σελίδες και 3 components. Δες «Δομή φακέλων».
-- **13 issues σε 4 milestones**, περίπου 3 εβδομάδες. Παίρνεις το ανοιχτό issue με τον μικρότερο αριθμό που έχει όλα τα «Χρειάζεται» του στο `dev`. Δες «Milestones και issues».
+- **14 issues σε 4 milestones**, περίπου 3 εβδομάδες. Παίρνεις το ανοιχτό issue με τον μικρότερο αριθμό που έχει όλα τα «Χρειάζεται» του στο `dev`. Δες «Milestones και issues».
 - **Κάθε bonus μέσα σε βασικό issue:** seed στο #5, login με GitHub ή Google στο #7, popups και μία ειδοποίηση παραπάνω στο #8, `docker.sh` στο #1.
-- **Προφίλ:** όλα τα στοιχεία του register εκτός από τον κωδικό, και το email, σε όσους βλέπουν το προφίλ. Ένας χρήστης μένει συνδεδεμένος σε πολλούς browsers μαζί.
+- **Προφίλ:** όλα τα στοιχεία του register εκτός από τον κωδικό, και το email, σε όσους βλέπουν το προφίλ. Ένας χρήστης μένει συνδεδεμένος σε πολλούς browsers μαζί, το πολύ 10.
 - **Edit και delete:** ο συντάκτης αλλάζει ή σβήνει τα δικά του posts, comments και μηνύματα, και ο κάτοχος τον λογαριασμό του. Επιπλέον endpoints στα #8, #9, #10 και #11. Δες «Edit και delete».
 - **Groups:** ο δημιουργός σβήνει το group, αλλά δεν αποχωρεί. Τα άλλα μέλη αποχωρούν. Δες «Edit και delete».
 - **Αδιάβαστα στο chat:** πίνακας `chat_reads` και `chat.read` σε όλα τα tabs. Δες «Μηνύματα WebSocket».
 - **Demo seed:** helen δημόσιο, kostas και lefteris ιδιωτικά· helen και lefteris χωρίς καμία σχέση, για τους ελέγχους «blocked». Δες «Demo λογαριασμοί».
-- **Audit Board και Xtras Board:** αυτόνομα HTML με online link για την ομάδα, στα ελληνικά. Τα φτιάχνει το #13. Δες «Τα 13 issues».
+- **Audit Board και Xtras Board:** αυτόνομα HTML με online link για την ομάδα, στα ελληνικά. Τα φτιάχνει το #13. Δες «Τα 14 issues».
 - **Ομάδα:** όλοι δουλεύουν σε όλα τα modules. Lead και μόνη reviewer είναι η `hmim`. Δες «Οργάνωση ομάδας».
 - **Git:** τα `main` και `dev` είναι προστατευμένα, με merge και commit μόνο από τη `hmim`. Οι άλλοι δουλεύουν σε branch `<username>/<n>` και ανοίγουν PR. Merge με fast-forward, χωρίς squash. Δες «Git workflow».
 - **Issues:** στα αγγλικά, σύντομα και απλά, με To do ανά αρχείο, links σε templates και Quasar components πάνω στη γραμμή που τα χρειάζεται, και ένα commit ανά νέο αρχείο. Δες «Πώς γράφουμε ένα issue».
@@ -220,7 +220,7 @@ social-network/
 ├── .gitignore                 ένα για όλο το repo (#1): .env, τοπική βάση, uploads, node_modules, dist
 ├── .gitea/                    templates για issue και PR
 ├── docs/
-│   ├── MILESTONES.md          4 milestones, 13 issues· το διαβάζει το gitea-setup.sh
+│   ├── MILESTONES.md          4 milestones, 14 issues· το διαβάζει το gitea-setup.sh
 │   ├── PRD.md                 τι φτιάχνουμε και τι πρέπει να περνά το audit
 │   ├── audit-walkthrough.md   κάθε ερώτηση του audit και κάθε απαίτηση του subject, βήμα βήμα (το ξαναγράφει το #13)
 │   ├── boards/                Audit Board και Xtras Board, αυτόνομα HTML (#13)
@@ -245,7 +245,7 @@ social-network/
 │       │       └── 000005_seed_data                demo: helen, kostas, lefteris (bonus)
 │       └── app/               App: ΕΝΑ package, ένα αρχείο ανά ενότητα του subject
 │           ├── routes.go      όλα τα routes, ένα κομμάτι ανά ενότητα
-│           ├── rules.go       ποιος βλέπει τι: isFollower, canSeeProfile, canSeePost, isMember, canMessage
+│           ├── rules.go       ποιος βλέπει τι: isFollower, canSeeProfile, canSeePost, canSeeImage, isMember, canMessage
 │           ├── http.go        JSON, λάθη, sessions, έλεγχος login
 │           ├── images.go      JPEG, PNG, GIF: ανέβασμα και σερβίρισμα
 │           ├── http_test.go   tests για τα http.go και images.go (#3, bonus)
@@ -366,7 +366,7 @@ cd frontend && npm install && npm run dev
 ### Κοινοί κανόνες
 
 - **Login:** cookie `sn_session` (HttpOnly, SameSite=Lax, 7 μέρες). Όλα τα `/api` εκτός από register, login, health και τα routes του OAuth θέλουν login, αλλιώς απαντούν `401`.
-- **Πολλοί browsers:** ένας χρήστης μένει συνδεδεμένος σε κάθε browser όπου έκανε login, μέχρι να κάνει logout εκεί. Δεν κρατάμε τον κανόνα «ένα session ανά χρήστη» του real-time-forum.
+- **Πολλοί browsers:** ένας χρήστης μένει συνδεδεμένος σε κάθε browser όπου έκανε login, μέχρι να κάνει logout εκεί. Δεν κρατάμε τον κανόνα «ένα session ανά χρήστη» του real-time-forum. Κρατάμε το πολύ 10 sessions ανά χρήστη, και το παλιότερο τελειώνει πρώτο.
 - **Λάθη:** σωστό status code και `{"error": "μήνυμα", "fields": {...}}`. Δες «Λάθη».
 - **Εικόνες:** οι φόρμες με εικόνα στέλνουν `multipart/form-data`. Οι εικόνες ανοίγουν από το `/api/images/{όνομα}`.
 - **Μεγάλες λίστες** (feed, μηνύματα) φορτώνουν σε κομμάτια: `?before=<id>&limit=<n>`. Το feed φορτώνει 20 posts τη φορά και το ιστορικό του chat 10 μηνύματα.
@@ -413,7 +413,7 @@ cd frontend && npm install && npm run dev
 
 ### Ποιος βλέπει τι
 
-Το audit δοκιμάζει κάθε γραμμή με δύο browsers. Follower σημαίνει αίτημα που έγινε accept, όχι αίτημα σε αναμονή. Όλοι οι έλεγχοι είναι γραμμένοι μία φορά, στο `rules.go`.
+Το audit δοκιμάζει πολλές γραμμές του πίνακα με δύο browsers. Follower σημαίνει αίτημα που έγινε accept, όχι αίτημα σε αναμονή. Όλοι οι έλεγχοι είναι γραμμένοι μία φορά, στο `rules.go`.
 
 | Τι | Ποιος το βλέπει |
 | --- | --- |
@@ -423,6 +423,8 @@ cd frontend && npm install && npm run dev
 | Post almost private | Ο συντάκτης και οι followers του |
 | Post private | Ο συντάκτης και οι followers που διάλεξε |
 | Comments | Όποιος βλέπει το post |
+| Εικόνα ενός post ή comment | Όποιος βλέπει το post |
+| Avatar | Όλοι οι συνδεδεμένοι χρήστες |
 | Posts, comments, events και chat ενός group | Μόνο τα μέλη του |
 | Λίστα όλων των groups | Όλοι οι συνδεδεμένοι χρήστες, για να στείλουν αίτημα |
 | Ιδιωτικό μήνυμα | Επιτρέπεται αν ο ένας ακολουθεί τον άλλο |
@@ -434,7 +436,8 @@ cd frontend && npm install && npm run dev
 - **SQL μόνο με `?` placeholders**, ποτέ με κολλημένα strings.
 - **Εικόνες:** ο τύπος ελέγχεται από το περιεχόμενο του αρχείου (`http.DetectContentType`), όχι από την κατάληξη, με όριο μεγέθους (π.χ. 10 MB). Το όνομα του αρχείου το φτιάχνει ο server.
 - **Vue:** το κείμενο των χρηστών μπαίνει με `{{ }}`, ποτέ με `v-html`.
-- **WebSocket:** κρατάμε τον έλεγχο Origin του gorilla. Ποτέ `CheckOrigin` που επιστρέφει πάντα `true`.
+- **WebSocket:** κρατάμε τον έλεγχο Origin του gorilla. Ποτέ `CheckOrigin` που επιστρέφει πάντα `true`. Όριο 16 KB ανά μήνυμα (`SetReadLimit`).
+- **Έλεγχος ασφαλείας (#14, bonus):** δοκιμάζουμε την εφαρμογή με το [OWASP Top 10:2025](https://top10.owasp.org/2025/). Το audit ελέγχει μόνο λίγα σημεία: login, sessions, ιδιωτικά προφίλ και chat.
 - **Τίποτα μυστικό στο git:** ένα `.gitignore` για όλο το repo, από το #1, με `.env`, `*.db`, `uploads/`, `node_modules/` και `dist/`. Κανένα άλλο issue δεν το αλλάζει.
 - **Πριν από κάθε PR:** το `gofmt`, το `go vet` και το `go test ./...` περνούν στο backend.
 
@@ -467,7 +470,7 @@ cd frontend && npm install && npm run dev
 - **Λάθη:** `403` αν βλέπεις το αντικείμενο αλλά δεν είναι δικό σου. `404` αν δεν υπάρχει ή δεν το βλέπεις.
 - **Edit:** το Go γράφει `edited_at`, και η Vue δείχνει «edited» δίπλα στο κείμενο.
 - **Delete post:** σβήνει και τα comments του, τους `post_viewers`, τις εικόνες (αρχεία) και τις ειδοποιήσεις που το αφορούν.
-- **Κωδικός:** το `PUT /api/me/password` και το `DELETE /api/me` θέλουν τον τρέχοντα κωδικό στο body.
+- **Κωδικός:** το `PUT /api/me/password` και το `DELETE /api/me` θέλουν τον τρέχοντα κωδικό στο body. Μετά την αλλαγή κωδικού τελειώνουν τα άλλα sessions του χρήστη.
 - **Popup επιβεβαίωσης:** κάθε delete ρωτά πρώτα, με το `$q.dialog` του Quasar.
 - **Delete λογαριασμού:** σβήνει τον χρήστη και όλα τα δικά του: posts, comments, μηνύματα, follows, ειδοποιήσεις και συμμετοχές σε groups. Σβήνει και τα groups που δημιούργησε, με ό,τι έχουν μέσα (αποφασίστηκε, χωρίς επιπλέον κώδικα: το `groups.creator_id` έχει `ON DELETE CASCADE`). Το popup γράφει ποια groups θα φύγουν. Τελειώνουν τα sessions του και κλείνουν τα WebSocket του.
 - **Ο δημιουργός δεν αποχωρεί από το group του:** μπορεί μόνο να το σβήσει. Τα υπόλοιπα μέλη αποχωρούν με το `leave`. Αν ο δημιουργός καλέσει το `leave`, παίρνει `403` με μήνυμα να σβήσει το group.
@@ -490,6 +493,7 @@ cd frontend && npm install && npm run dev
 | `typing` | browser → server | `to`, `active` | #11 |
 | `typing` | server → browser | `from`, `nickname`, `active` | #11 |
 
+- **Τέλος session:** στο logout και στην αλλαγή κωδικού κλείνουν τα tabs των sessions που τελειώνουν.
 - **Ιδιωτικό μήνυμα** επιτρέπεται μόνο αν ο ένας ακολουθεί τον άλλο. Ο server το ελέγχει, το αποθηκεύει και το στέλνει και στους δύο, σε όλα τα tabs τους.
 - **Group chat** μόνο για μέλη του group.
 - **Typing** μόνο στα ιδιωτικά chat, με τον ίδιο έλεγχο με τα μηνύματα. Δεν αποθηκεύεται τίποτα.
@@ -529,16 +533,16 @@ cd frontend && npm install && npm run dev
 
 ## Milestones και issues
 
-13 issues σε 4 milestones, περίπου 36 ανθρωποημέρες. Η μεγαλύτερη αλυσίδα, 1 → 3 → 7 → 10 → 12 → 13, είναι περίπου 15,5 εργάσιμες μέρες. Κάθε issue χρειάζεται μόνο issues από προηγούμενο milestone ή από το ίδιο.
+14 issues σε 4 milestones, περίπου 37,5 ανθρωποημέρες. Η μεγαλύτερη αλυσίδα, 1 → 3 → 7 → 10 → 12 → 13, είναι περίπου 15,5 εργάσιμες μέρες. Κάθε issue χρειάζεται μόνο issues από προηγούμενο milestone ή από το ίδιο.
 
 | Milestone | Issues | Κλείνει όταν | Ανθρωποημέρες | Τελειώνει περίπου τη μέρα |
 | --- | --- | --- | --- | --- |
 | M1 Base | #1–#4 | τα δύο containers τρέχουν σε PC του lab· υπάρχουν όλοι οι πίνακες· ανοίγει το άδειο Quasar | 6,5 | 3,5 |
 | M2 Accounts and data | #5–#7 | register και login, και με GitHub ή Google· demo δεδομένα· WebSocket hub και κανόνες | 6,5 | 6,5 |
 | M3 Social network | #8–#12 | κάθε feature του subject, και edit και delete | 21 | 13,5 |
-| M4 Release | #13 | το audit περνά σε PC του lab· v1.0.0 στο Gitea | 2 | 15,5 |
+| M4 Release | #13–#14 | το audit περνά σε PC του lab· v1.0.0 στο Gitea | 3,5 | 15,5 |
 
-### Τα 13 issues
+### Τα 14 issues
 
 Το branch κάθε issue είναι `<username>/<n>`, όπου `<n>` ο αριθμός του issue, π.χ. `kostas/9` για το #9. Το slug μένει για τον τίτλο του PR, π.χ. `feat(posts): posts and comments`. Ένα κομμάτι με *μετά το #N* γίνεται τελευταίο, όταν μπει το #N.
 
@@ -549,14 +553,15 @@ cd frontend && npm install && npm run dev
 | 3 | M1 | HTTP and images (`http`) | `routes.go`, `http.go`, `images.go` | sessions, cookie και έλεγχος login· JSON και λάθη (`writeJSON`, `writeError`, `requireLogin`, `recoverPanic`, `notFound`)· paging με `readPage`· ανέβασμα και σερβίρισμα JPEG, PNG, GIF· ένα σημειωμένο σημείο στο `routes.go` για κάθε επόμενο issue. **Bonus:** tests για τα helpers και τις εικόνες (`http_test.go`). *Μετά το #2:* το `server.go` σερβίρει το `app.Routes()` | 1 | 2 |
 | 4 | M1 | Frontend base (`frontend-base`) | `quasar.config.js`, `api.js`, `router/routes.js`, `stores/session.js`, `layouts/MainLayout.vue` | dev proxy, σκούρο θέμα, Notify και Dialog· fetch και WebSocket client από το real-time-forum, με χειρισμό των λαθών (`401` προς το login, λάθη ανά πεδίο, `Notify`)· history mode· header και links στο drawer. Τον έλεγχο login στις σελίδες και το logout τα κάνει το #7 | 1 | 1,5 |
 | 5 | M2 | Demo seed (`seed`) | `000005_seed_data` | οι λογαριασμοί και οι σχέσεις του πίνακα «Demo λογαριασμοί», όλοι με κωδικό `password123`· posts και στα τρία επίπεδα privacy· posts σε groups· comments και στα δύο· ιδιωτικά και group μηνύματα· οι ειδοποιήσεις για όσα περιμένουν. Χωρίς εικόνες. **Bonus:** seed migration | 2 | 1,5 |
-| 6 | M2 | Rules and realtime (`rules-realtime`) | `rules.go`, `rules_test.go`, `ws.go` | isFollower, canSeeProfile, canSeePost, isMember, canMessage· WebSocket hub: όλα τα tabs ενός χρήστη, αποστολή σε χρήστη ή σε λίστα, `notify()`. **Bonus:** tests για τους κανόνες (`rules_test.go`) | 2, 3 | 2 |
+| 6 | M2 | Rules and realtime (`rules-realtime`) | `rules.go`, `rules_test.go`, `ws.go` | isFollower, canSeeProfile, canSeePost, canSeeImage, isMember, canMessage· WebSocket hub: όλα τα tabs ενός χρήστη, αποστολή σε χρήστη ή σε λίστα, `notify()`. **Bonus:** tests για τους κανόνες (`rules_test.go`) | 2, 3 | 2 |
 | 7 | M2 | Auth (`auth`) | `auth.go`, `.env.example`, `pages/AuthPage.vue` | register με όλα τα πεδία του subject, avatar και δημόσιο ή ιδιωτικό προφίλ· login με email· logout. **Bonus:** login με GitHub ή Google· ένας νέος χρήστης συμπληρώνει πρώτα τα υπόλοιπα πεδία του register. Επίσης ο έλεγχος login στις σελίδες (`router/index.js`) και το κουμπί logout | 2, 3, 4 | 3 |
 | 8 | M3 | Profile and followers (`profile-followers`) | `users.go`, `follow.go`, `pages/ProfilePage.vue`, λίστα χρηστών στο drawer του `MainLayout` | όλα τα στοιχεία του register εκτός από τον κωδικό· δημόσιο/ιδιωτικό· followers και following· follow (αμέσως σε δημόσιο, αίτημα σε ιδιωτικό), accept/decline, unfollow· αλλαγή στοιχείων και κωδικού· διαγραφή λογαριασμού. **Bonus:** popups επιβεβαίωσης για unfollow και privacy· μία ειδοποίηση παραπάνω (π.χ. «ο Χ δέχτηκε το αίτημά σου») | 6, 7 | 5 |
 | 9 | M3 | Posts and comments (`posts`) | `posts.go`, `PostForm.vue`, `PostCard.vue`, `pages/FeedPage.vue`, τα posts στο `ProfilePage.vue` | posts και comments με εικόνα ή GIF· public, almost private, private· feed· τα posts ενός χρήστη· posts σε groups με `group_id`· edit και delete για posts και comments. **Bonus:** comments ανά 10. *Μετά το #8:* επιλογή followers για private post, τα posts στο προφίλ | 6, 7 | 4,5 |
 | 10 | M3 | Groups and events (`groups`) | `groups.go`, `pages/GroupsPage.vue`, `pages/GroupPage.vue` | νέο group· λίστα όλων· πρόσκληση από κάθε μέλος· accept/decline πρόσκλησης· αιτήματα που δέχεται ή απορρίπτει ο δημιουργός· μέλη· events με going/not going· `notify()` για προσκλήσεις, αιτήματα και events· ο δημιουργός σβήνει το group, και τα άλλα μέλη αποχωρούν. *Μετά το #8:* πρόσκληση από τους followers σου. *Μετά το #9:* τα posts του group | 6, 7 | 5 |
 | 11 | M3 | Chat (`chat`) | `chat.go`, `pages/ChatPage.vue`, `ChatBox.vue`, σημάδι chat στο `MainLayout`, chat στο `GroupPage.vue` | ιδιωτικό chat μόνο αν ο ένας ακολουθεί τον άλλο· live παράδοση· ιστορικό, αδιάβαστα, emojis. **Bonus:** edit και delete μηνυμάτων, typing. *Μετά το #10:* το chat room του group | 6, 7 | 4,5 |
 | 12 | M3 | Notifications (`notifications`) | `notifications.go`, καμπανάκι στο `MainLayout` | σε κάθε σελίδα, χωριστά από το σημάδι του chat· λίστα και «διαβάστηκε»· Accept/Decline για αιτήματα follow, προσκλήσεις και αιτήματα group | 8, 10 | 2 |
-| 13 | M4 | Release (`release`) | `README.md`, `docs/audit-walkthrough.md`, Audit Board, Xtras Board | τα βήματα audit του README σε PC του lab· όλο το audit και τα extras· ενημέρωση του `docs/audit-walkthrough.md` ώστε να ταιριάζει με την εφαρμογή. Το #13 **φτιάχνει τα δύο boards** ενώ τρέχει όλο το audit σε PC του lab, άρα τα ονόματα κουμπιών, σελίδων και μηνυμάτων είναι από την πραγματική εφαρμογή. Είναι αυτόνομα αρχεία HTML στο `docs/boards/`, με online link που μοιράζεται στην ομάδα (claude.ai artifact, το ανεβάζει η `hmim`)· τα links μπαίνουν στο README και στο `docs/PRD.md`. Κανόνες και για τα δύο: οδηγίες στα ελληνικά· κάθε ερώτηση του audit αυτούσια, στα αγγλικά, όπως στο `audit.md`· αναλυτικά βήματα με links, εντολές και στοιχεία λογαριασμών για copy-paste, όπου χρειάζονται· μόνο οι τρεις demo λογαριασμοί του seed (και ένας νέος μόνο για τον έλεγχο του register). **Audit Board:** κάθε ερώτηση του audit και κάθε απαίτηση του subject. **Xtras Board:** τα extras μας (edit και delete, σβήσιμο και αποχώρηση από group, typing, αδιάβαστα, λάθη) και τα ★ του `edge-cases.md`. Διορθώσεις, `dev` → `main`· το release v1.0.0 και οι σημειώσεις του, γραμμένα στο Gitea (χωρίς αρχείο στο repo) | όλα | 2 |
+| 13 | M4 | Release (`release`) | `README.md`, `docs/audit-walkthrough.md`, Audit Board, Xtras Board | τα βήματα audit του README σε PC του lab· όλο το audit και τα extras· ενημέρωση του `docs/audit-walkthrough.md` ώστε να ταιριάζει με την εφαρμογή. Το #13 **φτιάχνει τα δύο boards** ενώ τρέχει όλο το audit σε PC του lab, άρα τα ονόματα κουμπιών, σελίδων και μηνυμάτων είναι από την πραγματική εφαρμογή. Είναι αυτόνομα αρχεία HTML στο `docs/boards/`, με online link που μοιράζεται στην ομάδα (claude.ai artifact, το ανεβάζει η `hmim`)· τα links μπαίνουν στο README και στο `docs/PRD.md`. Κανόνες και για τα δύο: οδηγίες στα ελληνικά· κάθε ερώτηση του audit αυτούσια, στα αγγλικά, όπως στο `audit.md`· αναλυτικά βήματα με links, εντολές και στοιχεία λογαριασμών για copy-paste, όπου χρειάζονται· μόνο οι τρεις demo λογαριασμοί του seed (και ένας νέος μόνο για τον έλεγχο του register). **Audit Board:** κάθε ερώτηση του audit και κάθε απαίτηση του subject. **Xtras Board:** τα extras μας (edit και delete, σβήσιμο και αποχώρηση από group, typing, αδιάβαστα, λάθη) και τα ★ του `edge-cases.md`. Διορθώσεις, `dev` → `main`· το release v1.0.0 και οι σημειώσεις του, γραμμένα στο Gitea (χωρίς αρχείο στο repo) | 1–12 | 2 |
+| 14 | M4 | Security check (`security`) | `server.go`, `Caddyfile`, `auth.go`, `ws.go`, `PRD.md`, `edge-cases.md` | έλεγχος με το OWASP Top 10:2025· κλείνει τέσσερα κενά: αργοί clients, security headers, άπειρα λάθος logins, γραμμές στο log. **Bonus:** όλο το issue· το #13 δεν το περιμένει | 7, 8 | 1,5 |
 
 Κοινά αρχεία: το #1 φτιάχνει τα `server.go`, `go.mod`, `README.md` και το project του Quasar. Το #3 φτιάχνει το `routes.go`, και το #4 τα `router/routes.js` και `MainLayout.vue`, με ένα σημειωμένο σημείο για κάθε επόμενο issue.
 
@@ -679,10 +684,10 @@ Closes #
 
 ## Issues, milestones και labels
 
-Παρακολουθούμε τη δουλειά στο Gitea με milestones και labels: το milestone λέει σε ποια φάση ανήκει ένα issue, και τα labels τι είδους είναι. Τα στήνει η `hmim` πριν το #1, με script, από τον πίνακα «Τα 13 issues».
+Παρακολουθούμε τη δουλειά στο Gitea με milestones και labels: το milestone λέει σε ποια φάση ανήκει ένα issue, και τα labels τι είδους είναι. Τα στήνει η `hmim` πριν το #1, με script, από τον πίνακα «Τα 14 issues».
 
 - **Milestones:** M1–M4. Η μπάρα προόδου γεμίζει όσο κλείνουν τα issues.
-- **Ένα issue ανά γραμμή του πίνακα «Τα 13 issues»**, με τίτλο `[milestone] Όνομα`, π.χ. `[base] Database`, milestone, labels, και assignee όποιον το παίρνει, πριν φτιάξει το branch `<username>/<n>`. Γράφεται όπως λέει το «Πώς γράφουμε ένα issue».
+- **Ένα issue ανά γραμμή του πίνακα «Τα 14 issues»**, με τίτλο `[milestone] Όνομα`, π.χ. `[base] Database`, milestone, labels, και assignee όποιον το παίρνει, πριν φτιάξει το branch `<username>/<n>`. Γράφεται όπως λέει το «Πώς γράφουμε ένα issue».
 - **Τα φτιάχνει script:** το `scripts/gitea-setup.sh` διαβάζει το `docs/MILESTONES.md` και φτιάχνει όλα τα issues με τη μορφή του template. Αν το ξανατρέξεις, δεν φτιάχνει διπλά. Αλλαγές στα issues κάνει ή εγκρίνει η `hmim`.
 - **Τα issues κλείνουν μόνα τους** όταν το commit με `Closes #9` μπαίνει στο default branch. Γι' αυτό το `dev` είναι default όσο δουλεύουμε. Αν κάποιο δεν κλείσει, το κλείνει ο assignee με το χέρι.
 - **Εξαρτήσεις:** τα «Χρειάζεται» κάθε issue γίνονται εξαρτήσεις στο Gitea, από το script. Ένα issue ξεκινά όταν όλα αυτά έχουν μπει στο `dev`.
@@ -775,7 +780,7 @@ One or two short sentences: what a user can do when this issue is done.
 | Issue | Αρχείο μας | Από | Τι παίρνουμε | Τι αλλάζει |
 | --- | --- | --- | --- | --- |
 | πριν το #1 | `scripts/gitea-setup.sh` | graphql: [scripts/gitea-setup.sh](https://platform.zone01.gr/git/hmim/graphql/src/branch/main/scripts/gitea-setup.sh) | setup μέσω `tea` που τρέχει ξανά χωρίς διπλά: labels, milestones, issues και οι εξαρτήσεις τους, με το σώμα κάθε issue από το `MILESTONES.md`· `DRY_RUN` και `SYNC_BODIES` | το graphql ήταν solo, χωρίς προστασία. Εδώ: default branch το `dev`· fast-forward only σε `dev` και `main`· milestones M1–M4· τα «Χρειάζεται» ως εξαρτήσεις· προστασία στα `main` και `dev` μόνο για τη `hmim` |
-| πριν το #1 | `docs/MILESTONES.md` | graphql: [docs/MILESTONES.md](https://platform.zone01.gr/git/hmim/graphql/src/branch/main/docs/MILESTONES.md) | ένα `## M… — όνομα` ανά milestone και ένα `### #N — τίτλος` ανά issue, που τα διαβάζει το script | τα 4 milestones και τα 13 issues, γραμμένα όπως λέει το «Πώς γράφουμε ένα issue» |
+| πριν το #1 | `docs/MILESTONES.md` | graphql: [docs/MILESTONES.md](https://platform.zone01.gr/git/hmim/graphql/src/branch/main/docs/MILESTONES.md) | ένα `## M… — όνομα` ανά milestone και ένα `### #N — τίτλος` ανά issue, που τα διαβάζει το script | τα 4 milestones και τα 14 issues, γραμμένα όπως λέει το «Πώς γράφουμε ένα issue» |
 | #1 | `.gitignore` | rtf: [.gitignore](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/.gitignore) | αρχεία βάσης, build, φάκελοι editor | ένα αρχείο για όλα τα issues: και `/backend/data/`, uploads, `.env`, `node_modules`, `dist`, `.quasar` |
 | #1 | `backend/Dockerfile` | forum: [Dockerfile](https://platform.zone01.gr/git/kchatzian/forum/src/branch/main/Dockerfile) | build σε δύο βήματα με CGO για τη SQLite, `debian:bookworm-slim`, χρήστης χωρίς root, ο φάκελος `/data` | το εργαλείο `sqlite3` (μία γραμμή `apt-get install`)· ολόκληρα ονόματα images για το Podman |
 | #1 | `backend/.dockerignore` | forum: [.dockerignore](https://platform.zone01.gr/git/kchatzian/forum/src/branch/main/.dockerignore) | κρατά το `.git` και τις τοπικές βάσεις έξω από το image | – |
@@ -855,7 +860,7 @@ One or two short sentences: what a user can do when this issue is done.
 
 ## Ανοιχτά θέματα
 
-- **Επόμενο βήμα:** το `docs/MILESTONES.md` με τα 13 issues, γραμμένα όπως λέει το «Πώς γράφουμε ένα issue», και το `scripts/gitea-setup.sh`, προσαρμοσμένο από το graphql.
+- **Επόμενο βήμα:** το `docs/MILESTONES.md` με τα 14 issues, γραμμένα όπως λέει το «Πώς γράφουμε ένα issue», και το `scripts/gitea-setup.sh`, προσαρμοσμένο από το graphql.
 - **Οι πρώτες μέρες:** για περίπου 1,5 μέρα ανοιχτό είναι μόνο το #1. Δεν έχουμε αποφασίσει τι κάνουν στο μεταξύ οι άλλοι.
 - **Podman στο lab:** το `docker compose` μέσω του socket του Podman δεν έχει δοκιμαστεί ακόμα. Το ελέγχει το #1.
 - **Release:** πριν το release, το default branch γυρίζει από το `dev` στο `main`.

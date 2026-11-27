@@ -199,6 +199,8 @@ A follower is a request that was **accepted**. A pending request does not count.
 | Almost private post | The author and the followers |
 | Private post | The author and the followers the author chose |
 | Comments | Everyone who sees the post |
+| Post and comment images | Everyone who sees the post |
+| Avatars | Every logged-in user |
 | Posts, comments, events and chat of a group | Members only |
 | List of all groups | Every logged-in user |
 | Private message | Allowed if one user follows the other |

@@ -475,6 +475,7 @@ Every member and the auditor get the same demo data after a clean start.
 
 The server gets the "who sees what" rules and the WebSocket hub. Later issues call them.
 - `rules.go` holds every visibility check, once. The Vue pages never decide.
+- An uploaded image opens only for people who may see it.
 - `ws.go` keeps every open tab of every user.
 - Any issue can send a message to one user, or to a list of users.
 - `notify()` saves a notification and sends it live.
@@ -486,7 +487,7 @@ The server gets the "who sees what" rules and the WebSocket hub. Later issues ca
 
 ***
 
-##### `backend/internal/app/rules.go`
+##### `backend/internal/app/rules.go`, `backend/internal/app/images.go` (only `imageServe`)
 - [ ] Add `isFollower(followerID, userID int64) bool`. Only an `accepted` follow counts.
 - [ ] Add `canSeeProfile(viewerID, userID int64) bool`: the owner, anyone for a public profile, or a follower.
 - [ ] Add `isMember(userID, groupID int64) bool`. Only the status `member` counts.
@@ -498,6 +499,12 @@ The server gets the "who sees what" rules and the WebSocket hub. Later issues ca
   - or it is `private`, the viewer follows the author, and the viewer is in `post_viewers`.
 - [ ] Write a comment: callers pass the viewer id for each `?` in `visiblePost`.
 - [ ] Add `canSeePost(viewerID, postID int64) bool`. A group post needs `isMember`. Any other post uses `visiblePost`.
+- [ ] Add `canSeeImage(viewerID int64, name string) bool`. It finds who uses the file name:
+  - a user avatar: `true` for every viewer;
+  - a post image: `canSeePost` of that post;
+  - a comment image: `canSeePost` of the post of the comment;
+  - no row: `false`.
+- [ ] Call `canSeeImage` in `imageServe`, before the file is sent. `false`: `404`.
 - [ ] Return `false` on a database error, and log it.
 
 ***
@@ -553,12 +560,18 @@ Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty
 | `canSeePost` | Your own `private` post | `true` |
 | `canSeePost` | A group post, not a member | `false` |
 | `canSeePost` | A post id that does not exist | `false` |
+| `canSeeImage` | The avatar of a private user, not a follower | `true` |
+| `canSeeImage` | A `private` post image, a chosen follower | `true` |
+| `canSeeImage` | A `private` post image, a follower who is not chosen | `false` |
+| `canSeeImage` | A comment image on a post the viewer cannot see | `false` |
+| `canSeeImage` | A name no row uses | `false` |
 
 #### Done when
 Live delivery needs a login, so #11 and #12 test it with two browsers.
 - [ ] Run `curl -i http://localhost:3000/ws`. You see `401`.
 - [ ] Search the code for `CheckOrigin`. No function sets it to always `true`.
 - [ ] Search the code for `SetReadLimit`. It is set to 16 KB for each tab.
+- [ ] Search the code for `canSeeImage`. `imageServe` calls it.
 - [ ] **Bonus, if done:** in `backend/`, `go test ./internal/app/...` passes.
 
 ### #7 — [accounts] Auth
@@ -849,6 +862,7 @@ Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty
 - [ ] As helen, you see the almost private post of kostas. As lefteris, you do not.
 - [ ] As helen, write a private post for kostas only. Log in as `kostas@test.com` / `password123`: it shows. As lefteris: it does not.
 - [ ] Comment on a post with a PNG. The comment shows the image.
+- [ ] As helen, write a private post with a PNG, for kostas. Copy the image address. Open it as lefteris, in a second browser. You see `404`.
 - [ ] Upload a `.txt` file renamed to `.png`. You see an error under the file box.
 - [ ] Edit your post. It shows "edited". Delete it after "Are you sure?". It goes away.
 - [ ] Open `/profile/1`. The Posts tab shows the posts of helen.
@@ -1108,7 +1122,7 @@ The whole audit passes on a lab PC, and version v1.0.0 is on Gitea.
 
 ##### `docs/boards/audit-board.html`, `docs/boards/xtras-board.html`
 - [ ] Make each board one standalone HTML file, with its CSS and JavaScript inside. Load nothing from the network.
-- [ ] Write the instructions in Greek. Follow the board rules in the #13 row of [plan.md → Τα 13 issues](resources/plan.md#τα-13-issues).
+- [ ] Write the instructions in Greek. Follow the board rules in the #13 row of [plan.md → Τα 14 issues](resources/plan.md#τα-14-issues).
 - [ ] Copy every question of [audit.md](resources/audit.md) into the Audit Board, in English, word for word.
 - [ ] Add every requirement of [intra.md](resources/intra.md) that no question covers.
 - [ ] Put our extras in the Xtras Board: edit and delete, leaving a group, unread counts and errors.
@@ -1153,7 +1167,7 @@ These checks come from [PRD 6 Acceptance](PRD.md#6-acceptance).
 ### #14 — [release] Security check
 
 We test the app against the [OWASP Top 10:2025](https://top10.owasp.org/2025/), and close the gaps we find.
-- **Why:** the audit does not test security. The app holds private posts, chats and profiles. We test it ourselves.
+- **Why:** the audit checks only a few security points: login, sessions, private profiles and chat. The app holds private posts, chats and profiles. We test it ourselves.
 - **Most risks are already handled** in #1–#13. The table "Already covered" says where.
 - **Only #1 and #2 are merged now.** The other rows are To do lines of their issue. Check each row in the code when its issue is in `dev`.
 - This issue proves each row with one check. It also closes four gaps: slow clients, missing security headers, endless wrong logins and missing log lines.
