@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"embed"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -16,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"social-network/internal/app"
 	"social-network/internal/db/sqlite"
 )
 
@@ -63,12 +63,11 @@ func run() error {
 		return fmt.Errorf("apply migrations: %w", err)
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", health)
+	app.Start(db, dataDir)
 
 	server := &http.Server{
 		Addr:    ":" + port,
-		Handler: mux,
+		Handler: app.Routes(),
 	}
 
 	if ctx.Err() != nil {
@@ -113,11 +112,6 @@ func run() error {
 	log.Println("server stopped successfully")
 
 	return nil
-}
-
-func health(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 }
 
 // getEnv returns an environment variable or its fallback value.

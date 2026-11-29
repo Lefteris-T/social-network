@@ -1,0 +1,49 @@
+package app
+
+import (
+	"database/sql"
+	"net/http"
+)
+
+var (
+	db      *sql.DB
+	dataDir string
+)
+
+func Start(database *sql.DB, dir string) {
+	db = database
+	dataDir = dir
+}
+
+func Routes() http.Handler {
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{
+			"status": "ok",
+		})
+	})
+
+	mux.Handle("GET /api/images/{name}",
+		requireLogin(http.HandlerFunc(imageServe)))
+
+	// Each issue adds its routes under its own line only.
+
+	// #6 rules-realtime
+
+	// #7 auth
+
+	// #8 profile-followers
+
+	// #9 posts
+
+	// #10 groups
+
+	// #11 chat
+
+	// #12 notifications
+
+	mux.HandleFunc("/api/", notFound(mux))
+
+	return recoverPanic(mux)
+}
