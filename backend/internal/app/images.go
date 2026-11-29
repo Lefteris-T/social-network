@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -35,7 +36,9 @@ func readForm(w http.ResponseWriter, r *http.Request) bool {
 
 	if err := r.ParseMultipartForm(maxFormSize); err != nil {
 		if r.MultipartForm != nil {
-			_ = r.MultipartForm.RemoveAll()
+			if cleanupErr := r.MultipartForm.RemoveAll(); cleanupErr != nil {
+				log.Printf("remove multipart temporary files: %v", cleanupErr)
+			}
 		}
 		writeError(w, http.StatusBadRequest, "Invalid multipart form.", nil)
 		return false
@@ -43,6 +46,8 @@ func readForm(w http.ResponseWriter, r *http.Request) bool {
 
 	return true
 }
+
+// imageSave stores an optional image and returns false after an error response.
 func imageSave(w http.ResponseWriter, r *http.Request, field string) (string, bool) {
 	file, _, err := r.FormFile(field)
 
@@ -60,6 +65,7 @@ func imageSave(w http.ResponseWriter, r *http.Request, field string) (string, bo
 	// Read at most 10 MiB plus one byte.
 	content, err := io.ReadAll(io.LimitReader(file, maxImageSize+1))
 	if err != nil {
+		log.Printf("read uploaded image: %v", err)
 		writeError(w, http.StatusInternalServerError,
 			"Failed to read uploaded image.", nil)
 		return "", false
@@ -93,6 +99,7 @@ func imageSave(w http.ResponseWriter, r *http.Request, field string) (string, bo
 
 	out, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
+		log.Printf("create uploaded image: %v", err)
 		writeError(w, http.StatusInternalServerError,
 			"Failed to save uploaded image.", nil)
 		return "", false
@@ -100,7 +107,17 @@ func imageSave(w http.ResponseWriter, r *http.Request, field string) (string, bo
 	n, writeErr := out.Write(content)
 	closeErr := out.Close()
 	if writeErr != nil || n != len(content) || closeErr != nil {
-		_ = os.Remove(path)
+		if writeErr != nil {
+			log.Printf("write uploaded image: %v", writeErr)
+		} else if n != len(content) {
+			log.Printf("write uploaded image: %v", io.ErrShortWrite)
+		}
+		if closeErr != nil {
+			log.Printf("close uploaded image: %v", closeErr)
+		}
+		if cleanupErr := os.Remove(path); cleanupErr != nil {
+			log.Printf("remove incomplete image: %v", cleanupErr)
+		}
 		writeError(w, http.StatusInternalServerError,
 			"Failed to save uploaded image.", nil)
 		return "", false
@@ -108,6 +125,8 @@ func imageSave(w http.ResponseWriter, r *http.Request, field string) (string, bo
 
 	return name, true
 }
+
+// validImageName accepts canonical generated UUID filenames and image extensions.
 func validImageName(name string) bool {
 	extension := filepath.Ext(name)
 
@@ -126,6 +145,8 @@ func validImageName(name string) bool {
 
 	return parsed.String() == id && parsed.Version() == 4
 }
+
+// imageDelete removes an image; a missing or empty filename needs no cleanup.
 func imageDelete(name string) error {
 	if name == "" {
 		return nil
@@ -179,6 +200,7 @@ func (w *imageContentWriter) Write(p []byte) (int, error) {
 	return w.ResponseWriter.Write(p)
 }
 
+// imageServe sends a named image or a JSON error.
 func imageServe(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 
@@ -198,6 +220,7 @@ func imageServe(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err != nil {
+		log.Printf("open image: %v", err)
 		writeError(w, http.StatusInternalServerError,
 			"Failed to open image.", nil)
 		return
@@ -206,6 +229,7 @@ func imageServe(w http.ResponseWriter, r *http.Request) {
 
 	info, err := file.Stat()
 	if err != nil {
+		log.Printf("stat image: %v", err)
 		writeError(w, http.StatusInternalServerError,
 			"Failed to read image information.", nil)
 		return

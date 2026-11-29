@@ -10,11 +10,13 @@ var (
 	dataDir string
 )
 
+// Start sets the database and data directory used by handlers.
 func Start(database *sql.DB, dir string) {
 	db = database
 	dataDir = dir
 }
 
+// Routes returns the application's HTTP handler.
 func Routes() http.Handler {
 	mux := http.NewServeMux()
 

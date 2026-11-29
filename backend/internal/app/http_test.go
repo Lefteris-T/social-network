@@ -12,6 +12,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"io"
+	"log"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -26,6 +27,8 @@ import (
 	"social-network/internal/db/sqlite"
 )
 
+const testUserID int64 = 1000
+
 func setupApp(t *testing.T) *sql.DB {
 	t.Helper()
 	dir := t.TempDir()
@@ -37,6 +40,13 @@ func setupApp(t *testing.T) *sql.DB {
 		t.Fatal(err)
 	}
 	if err = sqlite.Migrate(d, os.DirFS("../db/migrations/sqlite")); err != nil {
+		d.Close()
+		t.Fatal(err)
+	}
+	_, err = d.Exec(`INSERT INTO users
+		(id, email, password_hash, first_name, last_name, date_of_birth, is_public)
+		VALUES (?, 'test-user@example.invalid', 'test-hash', 'Test', 'User', '2000-01-01', 1)`, testUserID)
+	if err != nil {
 		d.Close()
 		t.Fatal(err)
 	}
@@ -77,9 +87,14 @@ func TestReadJSON(t *testing.T) {
 		status     int
 		ok         bool
 	}{
-		{"empty", "", 400, false}, {"malformed", "{", 400, false}, {"valid", `{"name":"a"}`, 200, true}, {"unknown", `{"name":"a","extra":true}`, 200, true},
+		{"empty", "", 400, false},
+		{"malformed", "{", 400, false},
+		{"valid", `{"name":"a"}`, 200, true},
+		{"unknown", `{"name":"a","extra":true}`, 200, true},
 		{"exact_limit", `{"name":"` + strings.Repeat("a", (1<<20)-11) + `"}`, 200, true},
-		{"oversized", `{"name":"` + strings.Repeat("a", 1<<20) + `"}`, 413, false}, {"oversized_malformed", "!" + strings.Repeat("x", 1<<20), 413, false}, {"trailing", `{} {}`, 400, false},
+		{"oversized", `{"name":"` + strings.Repeat("a", 1<<20) + `"}`, 413, false},
+		{"oversized_malformed", "!" + strings.Repeat("x", 1<<20), 413, false},
+		{"trailing", `{} {}`, 400, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := httptest.NewRecorder()
@@ -98,6 +113,21 @@ func TestReadJSON(t *testing.T) {
 	}
 }
 func TestErrorsAndPagination(t *testing.T) {
+	t.Run("internal_error_logged", func(t *testing.T) {
+		var logs bytes.Buffer
+		previous := log.Writer()
+		log.SetOutput(&logs)
+		t.Cleanup(func() { log.SetOutput(previous) })
+		w := httptest.NewRecorder()
+		writeError(w, http.StatusInternalServerError, "diagnostic detail", nil)
+		checkError(t, w, http.StatusInternalServerError)
+		if !strings.Contains(logs.String(), "diagnostic detail") {
+			t.Fatalf("missing error detail in log: %s", logs.String())
+		}
+		if strings.Contains(w.Body.String(), "diagnostic detail") {
+			t.Fatal("internal detail leaked in response")
+		}
+	})
 	t.Run("error_fields", func(t *testing.T) {
 		for _, status := range []int{400, 409, 401, 500} {
 			w := httptest.NewRecorder()
@@ -121,7 +151,15 @@ func TestErrorsAndPagination(t *testing.T) {
 		q, field      string
 		before, limit int64
 		status        int
-	}{{"", "", 0, 20, 200}, {"?before=8&limit=9", "", 8, 9, 200}, {"?limit=1000", "", 0, 50, 200}, {"?limit=0", "limit", 0, 0, 400}, {"?limit=-5", "limit", 0, 0, 400}, {"?limit=abc", "limit", 0, 0, 400}, {"?before=abc", "before", 0, 0, 400}} {
+	}{
+		{"", "", 0, 20, 200},
+		{"?before=8&limit=9", "", 8, 9, 200},
+		{"?limit=1000", "", 0, 50, 200},
+		{"?limit=0", "limit", 0, 0, 400},
+		{"?limit=-5", "limit", 0, 0, 400},
+		{"?limit=abc", "limit", 0, 0, 400},
+		{"?before=abc", "before", 0, 0, 400},
+	} {
 		t.Run("page_"+tc.q, func(t *testing.T) {
 			w := httptest.NewRecorder()
 			b, l, ok := readPage(w, httptest.NewRequest("GET", "/"+tc.q, nil), 20)
@@ -144,17 +182,23 @@ func TestErrorsAndPagination(t *testing.T) {
 }
 func TestDatabaseErrors(t *testing.T) {
 	d := setupApp(t)
-	_, err := d.Exec("INSERT INTO sessions(token,user_id,expires_at) VALUES ('duplicate',1,'2099-01-01 00:00:00')")
+	_, err := d.Exec("INSERT INTO sessions(token,user_id,expires_at) VALUES ('duplicate',?,'2099-01-01 00:00:00')", testUserID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, primary := d.Exec("INSERT INTO sessions(token,user_id,expires_at) VALUES ('duplicate',1,'2099-01-01 00:00:00')")
-	_, unique := d.Exec("INSERT INTO users(email,password_hash,first_name,last_name,date_of_birth,is_public) SELECT email,password_hash,first_name,last_name,date_of_birth,is_public FROM users WHERE id=1")
+	_, primary := d.Exec("INSERT INTO sessions(token,user_id,expires_at) VALUES ('duplicate',?,'2099-01-01 00:00:00')", testUserID)
+	_, unique := d.Exec(`INSERT INTO users(email,password_hash,first_name,last_name,date_of_birth,is_public)
+		SELECT email,password_hash,first_name,last_name,date_of_birth,is_public FROM users WHERE id=?`, testUserID)
 	for _, tc := range []struct {
 		name   string
 		err    error
 		status int
-	}{{"wrapped_not_found", fmt.Errorf("wrapped: %w", sql.ErrNoRows), 404}, {"wrapped_unique", fmt.Errorf("wrapped: %w", unique), 409}, {"primary", primary, 409}, {"internal", errors.New("secret SQL token"), 500}} {
+	}{
+		{"wrapped_not_found", fmt.Errorf("wrapped: %w", sql.ErrNoRows), 404},
+		{"wrapped_unique", fmt.Errorf("wrapped: %w", unique), 409},
+		{"primary", primary, 409},
+		{"internal", errors.New("secret SQL token"), 500},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.err == nil {
 				t.Fatal("expected database error")
@@ -169,22 +213,6 @@ func TestDatabaseErrors(t *testing.T) {
 	}
 }
 
-type noOptionalWriter struct {
-	header http.Header
-	body   bytes.Buffer
-	status int
-}
-
-func (w *noOptionalWriter) Header() http.Header         { return w.header }
-func (w *noOptionalWriter) WriteHeader(n int)           { w.status = n }
-func (w *noOptionalWriter) Write(b []byte) (int, error) { return w.body.Write(b) }
-
-type failedFlushWriter struct {
-	*noOptionalWriter
-	err error
-}
-
-func (w *failedFlushWriter) FlushError() error { return w.err }
 func TestRecoveryAndWriter(t *testing.T) {
 	t.Run("before_commit", func(t *testing.T) {
 		w := httptest.NewRecorder()
@@ -198,7 +226,10 @@ func TestRecoveryAndWriter(t *testing.T) {
 		name    string
 		handler http.HandlerFunc
 		body    string
-	}{{"after_commit", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("partial")); panic("oops") }, "partial"}, {"abort", func(w http.ResponseWriter, r *http.Request) { panic(http.ErrAbortHandler) }, ""}} {
+	}{
+		{"after_commit", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("partial")); panic("oops") }, "partial"},
+		{"abort", func(w http.ResponseWriter, r *http.Request) { panic(http.ErrAbortHandler) }, ""},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := httptest.NewRecorder()
 			func() {
@@ -214,34 +245,6 @@ func TestRecoveryAndWriter(t *testing.T) {
 			}
 		})
 	}
-	t.Run("flush_error", func(t *testing.T) {
-		want := errors.New("flush failed")
-		base := &failedFlushWriter{&noOptionalWriter{header: make(http.Header)}, want}
-		state := &responseState{ResponseWriter: base}
-		w := wrappedResponse(base, state)
-		if err := http.NewResponseController(w).Flush(); !errors.Is(err, want) {
-			t.Fatalf("flush error %v", err)
-		}
-		if !state.committed {
-			t.Fatal("flush not tracked")
-		}
-	})
-	t.Run("unsupported_interfaces", func(t *testing.T) {
-		base := &noOptionalWriter{header: make(http.Header)}
-		w := wrappedResponse(base, &responseState{ResponseWriter: base})
-		if _, ok := w.(http.Flusher); ok {
-			t.Error("unexpected Flusher")
-		}
-		if _, ok := w.(http.Hijacker); ok {
-			t.Error("unexpected Hijacker")
-		}
-		if _, ok := w.(http.Pusher); ok {
-			t.Error("unexpected Pusher")
-		}
-		if err := http.NewResponseController(w).Flush(); !errors.Is(err, http.ErrNotSupported) {
-			t.Errorf("flush=%v", err)
-		}
-	})
 }
 func formRequest(t *testing.T, filename string, content []byte) (*http.Request, *httptest.ResponseRecorder) {
 	t.Helper()
@@ -299,7 +302,10 @@ func TestFormsAndImages(t *testing.T) {
 		name, filename string
 		content        []byte
 		status         int
-	}{{"fake_png", "test.png", []byte("text"), 415}, {"large_image", "test.png", bytes.Repeat([]byte("a"), maxImageSize+1), 413}} {
+	}{
+		{"fake_png", "test.png", []byte("text"), 415},
+		{"large_image", "test.png", bytes.Repeat([]byte("a"), maxImageSize+1), 413},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r, w := formRequest(t, tc.filename, tc.content)
 			if !readForm(w, r) {
@@ -357,7 +363,12 @@ func TestFormsAndImages(t *testing.T) {
 			body   []byte
 			ct     string
 			status int
-		}{{"oversized", bytes.Repeat([]byte("x"), maxFormSize+1), "multipart/form-data; boundary=x", 413}, {"malformed", append([]byte("invalid"), bytes.Repeat([]byte("x"), maxFormSize)...), "multipart/form-data; boundary=x", 413}, {"epilogue", append(raw, bytes.Repeat([]byte("x"), maxFormSize)...), r.Header.Get("Content-Type"), 413}, {"invalid", []byte("invalid"), "multipart/form-data; boundary=x", 400}} {
+		}{
+			{"oversized", bytes.Repeat([]byte("x"), maxFormSize+1), "multipart/form-data; boundary=x", 413},
+			{"malformed", append([]byte("invalid"), bytes.Repeat([]byte("x"), maxFormSize)...), "multipart/form-data; boundary=x", 413},
+			{"epilogue", append(raw, bytes.Repeat([]byte("x"), maxFormSize)...), r.Header.Get("Content-Type"), 413},
+			{"invalid", []byte("invalid"), "multipart/form-data; boundary=x", 400},
+		} {
 			t.Run(tc.name, func(t *testing.T) {
 				q := httptest.NewRequest("POST", "/", bytes.NewReader(tc.body))
 				q.Header.Set("Content-Type", tc.ct)
@@ -396,7 +407,7 @@ func login(t *testing.T, old *http.Cookie) *http.Cookie {
 	if old != nil {
 		r.AddCookie(old)
 	}
-	if !sessionCreate(w, r, 1) {
+	if !sessionCreate(w, r, testUserID) {
 		t.Fatalf("session create: %s", w.Body)
 	}
 	cookies := w.Result().Cookies()
@@ -416,7 +427,7 @@ func sessionCount(t *testing.T, d *sql.DB, token string) int {
 func TestSessions(t *testing.T) {
 	d := setupApp(t)
 	t.Run("create_expiry_cookie", func(t *testing.T) {
-		if _, err := d.Exec("INSERT INTO sessions(token,user_id,expires_at) VALUES('expired',1,'2000-01-01 00:00:00')"); err != nil {
+		if _, err := d.Exec("INSERT INTO sessions(token,user_id,expires_at) VALUES('expired',?,'2000-01-01 00:00:00')", testUserID); err != nil {
 			t.Fatal(err)
 		}
 		before := time.Now().UTC()
@@ -482,7 +493,7 @@ func TestSessions(t *testing.T) {
 				defer wg.Done()
 				<-start
 				w := httptest.NewRecorder()
-				if !sessionCreate(w, httptest.NewRequest("POST", "/login", nil), 1) {
+				if !sessionCreate(w, httptest.NewRequest("POST", "/login", nil), testUserID) {
 					errs <- w.Body.String()
 				}
 			}()
@@ -494,7 +505,7 @@ func TestSessions(t *testing.T) {
 			t.Errorf("login failed: %s", e)
 		}
 		var count int
-		if err := d.QueryRow("SELECT count(*) FROM sessions WHERE user_id=1").Scan(&count); err != nil {
+		if err := d.QueryRow("SELECT count(*) FROM sessions WHERE user_id=?", testUserID).Scan(&count); err != nil {
 			t.Fatal(err)
 		}
 		if count != 10 {
@@ -505,7 +516,7 @@ func TestSessions(t *testing.T) {
 		c := login(t, nil)
 		other := login(t, nil)
 		h := requireLogin(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if sessionUserID(r) != 1 {
+			if sessionUserID(r) != testUserID {
 				t.Error("wrong user id")
 			}
 			w.WriteHeader(204)
@@ -514,7 +525,11 @@ func TestSessions(t *testing.T) {
 			name   string
 			cookie *http.Cookie
 			want   int
-		}{{"missing", nil, 401}, {"invalid", &http.Cookie{Name: sessionCookieName, Value: "bad"}, 401}, {"valid", c, 204}} {
+		}{
+			{"missing", nil, 401},
+			{"invalid", &http.Cookie{Name: sessionCookieName, Value: "bad"}, 401},
+			{"valid", c, 204},
+		} {
 			t.Run(tc.name, func(t *testing.T) {
 				r := httptest.NewRequest("GET", "/", nil)
 				if tc.cookie != nil {
@@ -609,7 +624,17 @@ func TestRoutingAndImageServing(t *testing.T) {
 		rangeHeader        string
 		status             int
 		contentType        string
-	}{{"health", "GET", "/api/health", false, "", 200, "application/json"}, {"unknown", "GET", "/api/unknown", false, "", 404, "application/json"}, {"wrong_method", "DELETE", "/api/health", false, "", 405, "application/json"}, {"unauthenticated", "GET", "/api/images/abc.png", false, "", 401, "application/json"}, {"image", "GET", "/api/images/" + name, true, "", 200, "image/png"}, {"range", "GET", "/api/images/" + name, true, "bytes=999999-", 416, "application/json"}, {"head", "HEAD", "/api/images/" + name, true, "", 200, "image/png"}, {"head_health", "HEAD", "/api/health", false, "", 200, "application/json"}, {"missing", "GET", "/api/images/" + uuid.NewString() + ".png", true, "", 404, "application/json"}} {
+	}{
+		{"health", "GET", "/api/health", false, "", 200, "application/json"},
+		{"unknown", "GET", "/api/unknown", false, "", 404, "application/json"},
+		{"wrong_method", "DELETE", "/api/health", false, "", 405, "application/json"},
+		{"unauthenticated", "GET", "/api/images/abc.png", false, "", 401, "application/json"},
+		{"image", "GET", "/api/images/" + name, true, "", 200, "image/png"},
+		{"range", "GET", "/api/images/" + name, true, "bytes=999999-", 416, "application/json"},
+		{"head", "HEAD", "/api/images/" + name, true, "", 200, "image/png"},
+		{"head_health", "HEAD", "/api/health", false, "", 200, "application/json"},
+		{"missing", "GET", "/api/images/" + uuid.NewString() + ".png", true, "", 404, "application/json"},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequest(tc.method, tc.path, nil)
 			if tc.cookie {

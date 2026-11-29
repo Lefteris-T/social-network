@@ -2,7 +2,6 @@ package app
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -41,13 +40,13 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.WriteHeader(status)
 
 	if err := json.NewEncoder(w).Encode(v); err != nil {
-		log.Print("encode JSON response failed")
+		log.Printf("encode JSON response: %v", err)
 	}
 }
 
 func writeError(w http.ResponseWriter, status int, message string, fields map[string]string) {
 	if status == http.StatusInternalServerError {
-		log.Print("internal server error")
+		log.Printf("internal server error: %s", message)
 		message = "Something went wrong."
 	}
 	if status != http.StatusBadRequest && status != http.StatusConflict {
@@ -60,6 +59,7 @@ func writeError(w http.ResponseWriter, status int, message string, fields map[st
 	})
 }
 
+// readJSON decodes one bounded JSON body and writes an error on failure.
 func readJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	const maxBodySize = 1 << 20 // 1 MB
 
@@ -80,19 +80,15 @@ func readJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 		return false
 	}
 
-	decoder := json.NewDecoder(bytes.NewReader(body))
-	if err := decoder.Decode(dst); err != nil {
-		writeError(w, http.StatusBadRequest, "Invalid JSON body.", nil)
-		return false
-	}
-
-	if err := decoder.Decode(new(any)); err != io.EOF {
+	if err := json.Unmarshal(body, dst); err != nil {
 		writeError(w, http.StatusBadRequest, "Invalid JSON body.", nil)
 		return false
 	}
 
 	return true
 }
+
+// readPage validates pagination parameters and returns false after an error response.
 func readPage(w http.ResponseWriter, r *http.Request, defaultLimit int64) (before, limit int64, ok bool) {
 	query := r.URL.Query()
 
@@ -151,7 +147,7 @@ func dbErrorOperation(w http.ResponseWriter, err error, operation string) {
 
 		switch {
 		case errors.As(err, &sqliteErr):
-			log.Printf("database operation %s failed: sqlite code=%d extended=%d", operation, sqliteErr.Code, sqliteErr.ExtendedCode)
+			log.Printf("database operation %s failed: sqlite code=%d extended=%d: %s", operation, sqliteErr.Code, sqliteErr.ExtendedCode, sqliteErr.Error())
 		case errors.Is(err, context.Canceled):
 			log.Printf("database operation %s failed: canceled", operation)
 		case errors.Is(err, context.DeadlineExceeded):
@@ -183,124 +179,12 @@ func (w *responseState) Write(p []byte) (int, error) {
 	return w.ResponseWriter.Write(p)
 }
 
-type flushResponse struct{ *responseState }
-
-func (w flushResponse) Flush() { _ = w.FlushError() }
-
-func (w flushResponse) FlushError() error {
-	w.committed = true
-	return http.NewResponseController(w.ResponseWriter).Flush()
-}
-
-type hijackResponse struct{ *responseState }
-
-func (w hijackResponse) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+func (w *responseState) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 	conn, rw, err := http.NewResponseController(w.ResponseWriter).Hijack()
 	if err == nil {
 		w.committed = true
 	}
 	return conn, rw, err
-}
-
-type pushResponse struct{ *responseState }
-
-func (w pushResponse) Push(target string, opts *http.PushOptions) error {
-	return w.ResponseWriter.(http.Pusher).Push(target, opts)
-}
-
-type flushCapability interface {
-	http.Flusher
-	FlushError() error
-}
-
-type flushErrorResponse struct{ *responseState }
-type flushErrorCapability interface{ FlushError() error }
-
-func (w flushErrorResponse) FlushError() error {
-	w.committed = true
-	return http.NewResponseController(w.ResponseWriter).Flush()
-}
-
-// wrappedResponse preserves the optional interfaces of the underlying writer.
-func wrappedResponse(w http.ResponseWriter, state *responseState) http.ResponseWriter {
-	_, canFlush := w.(http.Flusher)
-	_, canFlushError := w.(interface{ FlushError() error })
-	_, canHijack := w.(http.Hijacker)
-	_, canPush := w.(http.Pusher)
-	f, h, p := flushResponse{state}, hijackResponse{state}, pushResponse{state}
-	if canFlushError && !canFlush {
-		e := flushErrorResponse{state}
-		switch {
-		case canHijack && canPush:
-			return struct {
-				*responseState
-				flushErrorCapability
-				http.Hijacker
-				http.Pusher
-			}{state, e, h, p}
-		case canHijack:
-			return struct {
-				*responseState
-				flushErrorCapability
-				http.Hijacker
-			}{state, e, h}
-		case canPush:
-			return struct {
-				*responseState
-				flushErrorCapability
-				http.Pusher
-			}{state, e, p}
-		default:
-			return struct {
-				*responseState
-				flushErrorCapability
-			}{state, e}
-		}
-	}
-	switch {
-	case canFlush && canHijack && canPush:
-		return struct {
-			*responseState
-			flushCapability
-			http.Hijacker
-			http.Pusher
-		}{state, f, h, p}
-	case canFlush && canHijack:
-		return struct {
-			*responseState
-			flushCapability
-			http.Hijacker
-		}{state, f, h}
-	case canFlush && canPush:
-		return struct {
-			*responseState
-			flushCapability
-			http.Pusher
-		}{state, f, p}
-	case canHijack && canPush:
-		return struct {
-			*responseState
-			http.Hijacker
-			http.Pusher
-		}{state, h, p}
-	case canFlush:
-		return struct {
-			*responseState
-			flushCapability
-		}{state, f}
-	case canHijack:
-		return struct {
-			*responseState
-			http.Hijacker
-		}{state, h}
-	case canPush:
-		return struct {
-			*responseState
-			http.Pusher
-		}{state, p}
-	default:
-		return state
-	}
 }
 
 func recoverPanic(next http.Handler) http.Handler {
@@ -311,7 +195,7 @@ func recoverPanic(next http.Handler) http.Handler {
 				if err == http.ErrAbortHandler {
 					panic(err)
 				}
-				log.Printf("handler panic recovered\n%s", debug.Stack())
+				log.Printf("handler panic recovered: %v\n%s", err, debug.Stack())
 
 				if state.committed {
 					panic(http.ErrAbortHandler)
@@ -320,9 +204,11 @@ func recoverPanic(next http.Handler) http.Handler {
 			}
 		}()
 
-		next.ServeHTTP(wrappedResponse(w, state), r)
+		next.ServeHTTP(state, r)
 	})
 }
+
+// notFound returns JSON 404 or 405 based on whether the path matches another method.
 func notFound(mux *http.ServeMux) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		methods := []string{
@@ -464,6 +350,8 @@ func sessionDelete(w http.ResponseWriter, r *http.Request) bool {
 	})
 	return true
 }
+
+// requireLogin checks the session and adds its user ID to the request context.
 func requireLogin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie(sessionCookieName)
