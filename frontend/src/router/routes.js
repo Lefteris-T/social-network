@@ -1,10 +1,20 @@
+// @Author kchatzian
+
 const routes = [
+  // Each later issue adds routes under its own marked line only.
+  // #7 auth
+
   {
     path: '/',
     component: () => import('@/layouts/MainLayout.vue'),
     children: [
       { path: '', component: () => import('@/pages/IndexPage.vue') },
-      { path: 'second', component: () => import('@/pages/SecondPage.vue') }
+
+      // Each later issue adds routes under its own marked line only.
+      // #8 profile-followers
+      // #9 posts
+      // #10 groups
+      // #11 chat
     ],
   },
 
