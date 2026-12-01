@@ -1,3 +1,4 @@
+<!-- @Author kchatzian -->
 <template>
   <q-layout view="lHh Lpr lFf">
     <q-header elevated>
@@ -11,11 +12,11 @@
           @click="toggleLeftDrawer"
         />
 
-        <q-toolbar-title>
-          Quasar App
-        </q-toolbar-title>
+        <q-toolbar-title>Social Network</q-toolbar-title>
 
-        <div>Quasar v{{ $q.version }}</div>
+        <!-- #7 auth: logout -->
+        <!-- #11 chat: badge -->
+        <!-- #12 notifications: bell -->
       </q-toolbar>
     </q-header>
 
@@ -24,18 +25,43 @@
       show-if-above
       bordered
     >
-      <q-list>
-        <q-item-label
-          header
-        >
-          Essential Links
-        </q-item-label>
+      <q-list padding>
+        <q-item-label header>Navigation</q-item-label>
 
-        <EssentialLink
-          v-for="link in linksList"
-          :key="link.label"
-          v-bind="link"
-        />
+        <q-item clickable v-ripple to="/" exact>
+          <q-item-section avatar>
+            <q-icon name="home" />
+          </q-item-section>
+          <q-item-section>Feed</q-item-section>
+        </q-item>
+
+        <q-item clickable v-ripple to="/groups">
+          <q-item-section avatar>
+            <q-icon name="groups" />
+          </q-item-section>
+          <q-item-section>Groups</q-item-section>
+        </q-item>
+
+        <q-item clickable v-ripple to="/chat">
+          <q-item-section avatar>
+            <q-icon name="chat" />
+          </q-item-section>
+          <q-item-section>Chat</q-item-section>
+        </q-item>
+
+        <q-item
+          v-if="session.user"
+          clickable
+          v-ripple
+          :to="`/profile/${session.user.id}`"
+        >
+          <q-item-section avatar>
+            <q-icon name="person" />
+          </q-item-section>
+          <q-item-section>My profile</q-item-section>
+        </q-item>
+
+        <!-- #8 profile-followers: people -->
       </q-list>
     </q-drawer>
 
@@ -47,54 +73,10 @@
 
 <script setup>
 import { ref } from 'vue'
-import EssentialLink from '@/components/EssentialLink.vue'
-
-const linksList = [
-  {
-    label: 'Docs',
-    caption: 'quasar.dev',
-    icon: 'school',
-    link: 'https://quasar.dev'
-  },
-  {
-    label: 'GitHub',
-    caption: 'github.com/quasarframework',
-    icon: 'code',
-    link: 'https://github.com/quasarframework'
-  },
-  {
-    label: 'Discord Chat Channel',
-    caption: 'chat.quasar.dev',
-    icon: 'chat',
-    link: 'https://chat.quasar.dev'
-  },
-  {
-    label: 'Forum',
-    caption: 'forum.quasar.dev',
-    icon: 'record_voice_over',
-    link: 'https://forum.quasar.dev'
-  },
-  {
-    label: 'Twitter',
-    caption: '@quasarframework',
-    icon: 'rss_feed',
-    link: 'https://twitter.quasar.dev'
-  },
-  {
-    label: 'Facebook',
-    caption: '@QuasarFramework',
-    icon: 'public',
-    link: 'https://facebook.quasar.dev'
-  },
-  {
-    label: 'Quasar Awesome',
-    caption: 'Community Quasar projects',
-    icon: 'favorite',
-    link: 'https://awesome.quasar.dev'
-  }
-]
+import { useSessionStore } from '@/stores/session.js'
 
 const leftDrawerOpen = ref(false)
+const session = useSessionStore()
 
 function toggleLeftDrawer () {
   leftDrawerOpen.value = !leftDrawerOpen.value
