@@ -1,4 +1,3 @@
-// @Author kchatzian
 // Shared HTTP and WebSocket clients keep transport errors consistent for every page.
 
 import { Notify } from 'quasar'
@@ -65,9 +64,12 @@ async function request (method, path, body) {
     return result(true, response.status, data)
   }
 
-  const message = typeof data?.error === 'string'
-    ? data.error
-    : `Request failed (${response.status}).`
+  const proxyUnavailable = [502, 503, 504].includes(response.status)
+  const message = proxyUnavailable
+    ? 'Cannot reach the server.'
+    : typeof data?.error === 'string'
+      ? data.error
+      : `Request failed (${response.status}).`
   const fields = data?.fields && typeof data.fields === 'object' ? data.fields : {}
   const failed = result(false, response.status, data, message, fields)
 
