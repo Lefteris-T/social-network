@@ -840,12 +840,14 @@ Users write posts and comments, with an image or a GIF. The author chooses who s
 
 ***
 
-##### `frontend/src/pages/FeedPage.vue`, `frontend/src/router/routes.js`, `frontend/src/pages/ProfilePage.vue` (only the #9 spots)
+##### `frontend/src/pages/FeedPage.vue`, `frontend/src/router/routes.js`, `frontend/src/pages/ErrorNotFound.vue`, `frontend/src/pages/ProfilePage.vue` (only the #9 spots)
 - [ ] Show `PostForm` at the top of `FeedPage`. Put a new post at the top of the list.
 - [ ] Load the feed with [`QInfiniteScroll`](https://quasar.dev/vue-components/infinite-scroll): 20 at a time, `before` = the last id. Optional template (private repo): [feed.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/forum/feed.js).
 - [ ] Stop loading when a page comes back empty. Show "Nothing here yet." for an empty feed.
 - [ ] Show each post with `PostCard`. Remove a card on `deleted`.
-- [ ] Replace `IndexPage` with `FeedPage` at `/`, and delete `IndexPage.vue`.
+- [ ] Replace `IndexPage` with `FeedPage` at `/`. Delete `IndexPage.vue`, `SecondPage.vue`, the `second` route and `stores/example-store.js`.
+- [ ] In `ErrorNotFound.vue`, replace `bg-blue` with `bg-dark`. See [Material: dark theme](https://m2.material.io/design/color/dark-theme.html).
+- [ ] Make its button `outline` with `color="primary"`, and remove `text-color`. See [`QBtn`](https://quasar.dev/vue-components/button).
 - [ ] After #8: add a Posts tab at the `<!-- #9 posts: tab -->` spot of `ProfilePage`, with `QInfiniteScroll` and `PostCard`.
 
 ***
@@ -867,6 +869,7 @@ Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty
 - [ ] Edit your post. It shows "edited". Delete it after "Are you sure?". It goes away.
 - [ ] Open `/profile/1`. The Posts tab shows the posts of helen.
 - [ ] Write `<script>alert(1)</script>` in a post. It shows as text.
+- [ ] Open `/xyz`. You see a dark not-found page with an outline "Go Home" button.
 - [ ] **Bonus, if done:** open the comments of the oldest post of helen. 10 show. "More comments" loads 5 more.
 
 ### #10 — [social] Groups and events
