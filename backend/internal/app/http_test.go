@@ -590,6 +590,15 @@ func TestSessions(t *testing.T) {
 		checkError(t, w, 500)
 	})
 }
+
+// usePublicImage makes name the image of a public post, so canSeeImage (#6) allows it.
+func usePublicImage(t *testing.T, name string) {
+	t.Helper()
+	if _, err := db.Exec("INSERT INTO posts (author_id, image, privacy) VALUES (?, ?, 'public')", testUserID, name); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestRoutingAndImageServing(t *testing.T) {
 	setupApp(t)
 	c := login(t, nil)
@@ -598,6 +607,7 @@ func TestRoutingAndImageServing(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dataDir, "uploads", name), imageBytes, 0600); err != nil {
 		t.Fatal(err)
 	}
+	usePublicImage(t, name)
 	handler := Routes()
 	for _, kind := range []string{"jpg", "gif"} {
 		t.Run("serve_"+kind, func(t *testing.T) {
@@ -605,6 +615,7 @@ func TestRoutingAndImageServing(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(dataDir, "uploads", filename), makeImage(t, kind), 0600); err != nil {
 				t.Fatal(err)
 			}
+			usePublicImage(t, filename)
 			r := httptest.NewRequest("GET", "/api/images/"+filename, nil)
 			r.AddCookie(c)
 			w := httptest.NewRecorder()

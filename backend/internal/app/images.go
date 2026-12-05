@@ -210,6 +210,14 @@ func imageServe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Same answer as a missing file: the viewer cannot tell
+	// whether a hidden image exists.
+	if !canSeeImage(sessionUserID(r), name) {
+		writeError(w, http.StatusNotFound,
+			"Image not found.", nil)
+		return
+	}
+
 	path := filepath.Join(dataDir, "uploads", name)
 
 	file, err := os.Open(path)
