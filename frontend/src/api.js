@@ -10,8 +10,9 @@ let reconnectTimer = null
 let reconnectAttempts = 0
 let connectionWanted = false
 
+// The pages a logged-out user may open (#7). A 401 there is expected.
 function loginPageOpen () {
-  return window.location.pathname === '/login'
+  return ['/login', '/register'].includes(window.location.pathname)
 }
 
 function openLoginPage () {

@@ -1,6 +1,8 @@
 const routes = [
   // Each later issue adds routes under its own marked line only.
   // #7 auth
+  { path: '/login', component: () => import('@/pages/AuthPage.vue') },
+  { path: '/register', component: () => import('@/pages/AuthPage.vue') },
 
   {
     path: '/',
