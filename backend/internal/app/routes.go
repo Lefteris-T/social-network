@@ -39,6 +39,8 @@ func Routes() http.Handler {
 	mux.HandleFunc("POST /api/login", authLogin)
 	mux.HandleFunc("POST /api/logout", authLogout)
 	mux.Handle("GET /api/me", requireLogin(http.HandlerFunc(authMe)))
+	mux.HandleFunc("GET /api/auth/github", authGithub)
+	mux.HandleFunc("GET /api/auth/github/callback", authGithubCallback)
 
 	// #8 profile-followers
 

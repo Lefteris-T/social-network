@@ -1,16 +1,23 @@
 package app
 
 import (
+	"crypto/subtle"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
+	"net/url"
+	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/google/uuid"
 	"github.com/mattn/go-sqlite3"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -171,6 +178,12 @@ func authRegister(w http.ResponseWriter, r *http.Request) {
 	}
 	defer r.MultipartForm.RemoveAll()
 
+	// Bonus: after a GitHub login, the email comes from sn_oauth, never the form.
+	oauthToken, oauthEmail := oauthPending(r)
+	if oauthEmail != "" {
+		r.Form.Set("email", oauthEmail)
+	}
+
 	in, fields := validateRegister(r)
 	if len(fields) > 0 {
 		writeError(w, http.StatusBadRequest, "Check the form.", fields)
@@ -223,6 +236,7 @@ func authRegister(w http.ResponseWriter, r *http.Request) {
 	if !sessionCreate(w, r, id) {
 		return
 	}
+	oauthForget(w, oauthToken)
 	writeJSON(w, http.StatusCreated, u)
 }
 
@@ -310,4 +324,313 @@ func authMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, u)
+}
+
+// ---------------------------------------------------------------------------
+// Bonus: login with GitHub (OAuth 2.0, authorization code flow).
+//
+//  1. GET /api/auth/github sends the browser to GitHub, with a random state.
+//  2. GitHub sends it back to GET /api/auth/github/callback with a code.
+//  3. The server trades the code for a token, and asks GitHub for the email.
+//  4. A known email logs in. A new email opens the register form first.
+//
+// See https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps
+// ---------------------------------------------------------------------------
+
+const (
+	oauthStateCookie = "sn_oauth_state" // the random state, for the callback check
+	oauthCookie      = "sn_oauth"       // points to a new email waiting for register
+	oauthStatePath   = "/api/auth/github"
+	oauthStateLife   = 10 * time.Minute
+	oauthPendingLife = 10 * time.Minute
+)
+
+// The GitHub addresses. Variables, so a test can point them to a fake server.
+var (
+	githubAuthorizeURL = "https://github.com/login/oauth/authorize"
+	githubTokenURL     = "https://github.com/login/oauth/access_token"
+	githubEmailsURL    = "https://api.github.com/user/emails"
+	githubUserURL      = "https://api.github.com/user"
+	githubClient       = &http.Client{Timeout: 10 * time.Second}
+)
+
+// githubConfig reads the two values from the env. Empty: not set up.
+func githubConfig() (clientID, secret string, ok bool) {
+	clientID = os.Getenv("GITHUB_CLIENT_ID")
+	secret = os.Getenv("GITHUB_CLIENT_SECRET")
+	return clientID, secret, clientID != "" && secret != ""
+}
+
+// githubCallbackURL is built from the Host of the request, so it works on
+// any port. It must match the callback URL of the GitHub OAuth app.
+func githubCallbackURL(r *http.Request) string {
+	return "http://" + r.Host + "/api/auth/github/callback"
+}
+
+// oauthEntry is a new GitHub email, waiting for the register form.
+type oauthEntry struct {
+	email   string
+	expires time.Time
+}
+
+var (
+	oauthMu      sync.Mutex
+	oauthEntries = map[string]oauthEntry{} // sn_oauth token → entry
+)
+
+// oauthRemember keeps a new email for 10 minutes and sets sn_oauth.
+func oauthRemember(w http.ResponseWriter, email string) {
+	token := uuid.NewString()
+	now := time.Now()
+
+	oauthMu.Lock()
+	for t, e := range oauthEntries { // forget the expired ones
+		if now.After(e.expires) {
+			delete(oauthEntries, t)
+		}
+	}
+	oauthEntries[token] = oauthEntry{email: email, expires: now.Add(oauthPendingLife)}
+	oauthMu.Unlock()
+
+	http.SetCookie(w, &http.Cookie{
+		Name: oauthCookie, Value: token, Path: "/api/",
+		MaxAge: int(oauthPendingLife.Seconds()), HttpOnly: true, SameSite: http.SameSiteLaxMode,
+	})
+}
+
+// oauthPending returns the sn_oauth token and its email, or "" when there
+// is none or it expired.
+func oauthPending(r *http.Request) (token, email string) {
+	cookie, err := r.Cookie(oauthCookie)
+	if err != nil || cookie.Value == "" {
+		return "", ""
+	}
+	oauthMu.Lock()
+	defer oauthMu.Unlock()
+	e, ok := oauthEntries[cookie.Value]
+	if !ok || time.Now().After(e.expires) {
+		return "", ""
+	}
+	return cookie.Value, e.email
+}
+
+// oauthForget deletes the entry and clears sn_oauth, after a register.
+func oauthForget(w http.ResponseWriter, token string) {
+	if token == "" {
+		return
+	}
+	oauthMu.Lock()
+	delete(oauthEntries, token)
+	oauthMu.Unlock()
+	http.SetCookie(w, &http.Cookie{
+		Name: oauthCookie, Value: "", Path: "/api/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteLaxMode,
+	})
+}
+
+// authGithub handles GET /api/auth/github: it sends the browser to GitHub.
+func authGithub(w http.ResponseWriter, r *http.Request) {
+	clientID, _, ok := githubConfig()
+	if !ok {
+		writeError(w, http.StatusNotFound, "GitHub login is not set up.", nil)
+		return
+	}
+
+	// The state proves that the callback answers a login this browser started (CSRF).
+	state := uuid.NewString()
+	http.SetCookie(w, &http.Cookie{
+		Name: oauthStateCookie, Value: state, Path: oauthStatePath,
+		MaxAge: int(oauthStateLife.Seconds()), HttpOnly: true, SameSite: http.SameSiteLaxMode,
+	})
+
+	q := url.Values{}
+	q.Set("client_id", clientID)
+	q.Set("redirect_uri", githubCallbackURL(r))
+	q.Set("scope", "user:email")
+	q.Set("state", state)
+	q.Set("allow_signup", "false")
+	http.Redirect(w, r, githubAuthorizeURL+"?"+q.Encode(), http.StatusFound)
+}
+
+// authGithubCallback handles GET /api/auth/github/callback.
+func authGithubCallback(w http.ResponseWriter, r *http.Request) {
+	clientID, secret, ok := githubConfig()
+	if !ok {
+		writeError(w, http.StatusNotFound, "GitHub login is not set up.", nil)
+		return
+	}
+
+	// 1. The state must match the cookie. Clear the cookie: it is used once.
+	cookie, err := r.Cookie(oauthStateCookie)
+	state := r.URL.Query().Get("state")
+	http.SetCookie(w, &http.Cookie{
+		Name: oauthStateCookie, Value: "", Path: oauthStatePath, MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteLaxMode,
+	})
+	if err != nil || state == "" || subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(state)) != 1 {
+		writeError(w, http.StatusBadRequest, "Invalid login state. Try again.", nil)
+		return
+	}
+
+	// 2. The user pressed Cancel on GitHub, or GitHub sent no code.
+	code := r.URL.Query().Get("code")
+	if r.URL.Query().Get("error") != "" || code == "" {
+		http.Redirect(w, r, "/login?error=github", http.StatusFound)
+		return
+	}
+
+	// 3. Trade the code for a token, then ask for the primary verified email.
+	token, err := githubToken(r, clientID, secret, code)
+	if err != nil {
+		log.Printf("github token: %v", err)
+		http.Redirect(w, r, "/login?error=github", http.StatusFound)
+		return
+	}
+	email, err := githubEmail(r, token)
+	if err != nil {
+		log.Printf("github email: %v", err)
+		http.Redirect(w, r, "/login?error=github", http.StatusFound)
+		return
+	}
+	if email == "" {
+		http.Redirect(w, r, "/login?error=email", http.StatusFound)
+		return
+	}
+	email = strings.ToLower(email)
+
+	// 4. A known email logs in at once.
+	var id int64
+	err = db.QueryRowContext(r.Context(), "SELECT id FROM users WHERE email = ?", email).Scan(&id)
+	switch {
+	case err == nil:
+		if !sessionCreate(w, r, id) {
+			return
+		}
+		http.Redirect(w, r, "/", http.StatusFound)
+		return
+	case !errors.Is(err, sql.ErrNoRows):
+		dbErrorOperation(w, err, "find github user")
+		return
+	}
+
+	// 5. A new email fills in the register form first. The names from the
+	// GitHub profile are only suggestions: the user can change them.
+	oauthRemember(w, email)
+	q := url.Values{}
+	q.Set("email", email)
+	login, name, err := githubProfile(r, token)
+	if err != nil {
+		log.Printf("github profile: %v", err) // not needed to go on
+	}
+	first, last := splitName(name)
+	setIfNotEmpty(q, "first_name", first)
+	setIfNotEmpty(q, "last_name", last)
+	setIfNotEmpty(q, "nickname", cutRunes(login, maxNickname))
+	http.Redirect(w, r, "/register?"+q.Encode(), http.StatusFound)
+}
+
+// githubToken trades the one-time code for an access token.
+func githubToken(r *http.Request, clientID, secret, code string) (string, error) {
+	form := url.Values{}
+	form.Set("client_id", clientID)
+	form.Set("client_secret", secret)
+	form.Set("code", code)
+	form.Set("redirect_uri", githubCallbackURL(r))
+
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, githubTokenURL, strings.NewReader(form.Encode()))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Accept", "application/json")
+
+	var out struct {
+		AccessToken string `json:"access_token"`
+		Error       string `json:"error"`
+	}
+	if err := githubDo(req, &out); err != nil {
+		return "", err
+	}
+	if out.AccessToken == "" {
+		return "", fmt.Errorf("no token: %s", out.Error)
+	}
+	return out.AccessToken, nil
+}
+
+// githubProfile returns the GitHub username and the display name ("" when unset).
+func githubProfile(r *http.Request, token string) (login, name string, err error) {
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, githubUserURL, nil)
+	if err != nil {
+		return "", "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Accept", "application/vnd.github+json")
+
+	var profile struct {
+		Login string `json:"login"`
+		Name  string `json:"name"`
+	}
+	if err := githubDo(req, &profile); err != nil {
+		return "", "", err
+	}
+	return profile.Login, profile.Name, nil
+}
+
+// splitName turns "Sofia Maria Papadopoulou" into "Sofia" and "Maria Papadopoulou",
+// each cut to the register limit.
+func splitName(name string) (first, last string) {
+	first, last, _ = strings.Cut(strings.Join(strings.Fields(name), " "), " ")
+	return cutRunes(first, maxName), cutRunes(last, maxName)
+}
+
+// cutRunes keeps at most n characters (not bytes).
+func cutRunes(s string, n int) string {
+	r := []rune(s)
+	if len(r) > n {
+		return string(r[:n])
+	}
+	return s
+}
+
+func setIfNotEmpty(q url.Values, key, value string) {
+	if value != "" {
+		q.Set(key, value)
+	}
+}
+
+// githubEmail returns the primary verified email, or "" when there is none.
+func githubEmail(r *http.Request, token string) (string, error) {
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, githubEmailsURL, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Accept", "application/vnd.github+json")
+
+	var emails []struct {
+		Email    string `json:"email"`
+		Primary  bool   `json:"primary"`
+		Verified bool   `json:"verified"`
+	}
+	if err := githubDo(req, &emails); err != nil {
+		return "", err
+	}
+	for _, e := range emails {
+		if e.Primary && e.Verified {
+			return e.Email, nil
+		}
+	}
+	return "", nil
+}
+
+// githubDo sends a request to GitHub and reads its JSON answer (at most 1 MB).
+func githubDo(req *http.Request, dst any) error {
+	req.Header.Set("User-Agent", "social-network") // GitHub's API needs one
+	resp, err := githubClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("%s: status %d", req.URL.Host, resp.StatusCode)
+	}
+	return json.NewDecoder(http.MaxBytesReader(nil, resp.Body, 1<<20)).Decode(dst)
 }
