@@ -32,6 +32,7 @@ func Routes() http.Handler {
 	// Each issue adds its routes under its own line only.
 
 	// #6 rules-realtime
+	mux.Handle("GET /ws", requireLogin(http.HandlerFunc(wsServe)))
 
 	// #7 auth
 
