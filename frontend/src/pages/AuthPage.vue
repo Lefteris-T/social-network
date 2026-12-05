@@ -8,6 +8,10 @@
           </q-card-section>
 
           <q-card-section>
+            <q-banner v-if="githubError" dense rounded class="bg-negative text-white q-mb-md">
+              {{ githubError }}
+            </q-banner>
+
             <!-- Login -->
             <q-form v-if="!isRegister" class="q-gutter-md" @submit="submitLogin">
               <q-input
@@ -43,6 +47,19 @@
                 :loading="busy"
                 :disable="busy"
               />
+
+              <q-separator />
+
+              <q-btn
+                outline
+                no-caps
+                icon="login"
+                label="Login with GitHub"
+                class="full-width"
+                :loading="githubBusy"
+                :disable="busy || githubBusy"
+                @click="loginWithGithub"
+              />
             </q-form>
 
             <!-- Register -->
@@ -53,6 +70,8 @@
                 label="Email *"
                 autocomplete="email"
                 outlined
+                :readonly="!!githubEmail"
+                :hint="githubEmail ? 'From GitHub' : undefined"
                 :rules="[required]"
                 :error="!!errors.email"
                 :error-message="errors.email"
@@ -178,6 +197,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Notify } from 'quasar'
 import { api } from '@/api.js'
 import { useSessionStore } from '@/stores/session.js'
 
@@ -186,6 +206,15 @@ const router = useRouter()
 const session = useSessionStore()
 
 const isRegister = computed(() => route.path === '/register')
+
+// Bonus: GitHub login. The server redirects back with ?error= or ?email=.
+const GITHUB_ERRORS = {
+  github: 'GitHub login failed or was cancelled.',
+  email: 'Your GitHub account has no verified primary email.',
+}
+const githubError = computed(() => GITHUB_ERRORS[route.query.error] || '')
+const githubEmail = computed(() => (isRegister.value && typeof route.query.email === 'string' ? route.query.email : ''))
+const githubBusy = ref(false)
 const today = new Date().toISOString().slice(0, 10)
 
 const privacyOptions = [
@@ -216,6 +245,41 @@ watch(isRegister, () => {
   errors.value = {}
   loginError.value = ''
 })
+
+// Fill the form from GitHub. The email is locked: the server uses its own copy
+// (sn_oauth) anyway. The names are only suggestions, and stay editable.
+watch(githubEmail, (email) => {
+  if (!email) {
+    return
+  }
+  form.email = email
+  for (const key of ['first_name', 'last_name', 'nickname']) {
+    const value = route.query[key]
+    if (typeof value === 'string' && form[key] === '') {
+      form[key] = value
+    }
+  }
+}, { immediate: true })
+
+/**
+ * Check first that GitHub login is set up: with redirect 'manual', fetch does not
+ * follow the redirect to GitHub. A 404 means no .env values; else open the real page.
+ */
+async function loginWithGithub () {
+  githubBusy.value = true
+  try {
+    const res = await fetch('/api/auth/github', { redirect: 'manual', credentials: 'same-origin' })
+    if (res.type === 'opaqueredirect') {
+      window.location.assign('/api/auth/github')
+      return
+    }
+    const data = await res.json().catch(() => null)
+    Notify.create({ type: 'negative', message: data?.error || 'GitHub login is not available.' })
+  } catch {
+    Notify.create({ type: 'negative', message: 'Cannot reach the server.' })
+  }
+  githubBusy.value = false
+}
 
 function required (value) {
   return (value !== null && String(value).trim() !== '') || 'Required.'
