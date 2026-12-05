@@ -35,6 +35,10 @@ func Routes() http.Handler {
 	mux.Handle("GET /ws", requireLogin(http.HandlerFunc(wsServe)))
 
 	// #7 auth
+	mux.HandleFunc("POST /api/register", authRegister)
+	mux.HandleFunc("POST /api/login", authLogin)
+	mux.HandleFunc("POST /api/logout", authLogout)
+	mux.Handle("GET /api/me", requireLogin(http.HandlerFunc(authMe)))
 
 	// #8 profile-followers
 
