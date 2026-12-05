@@ -14,6 +14,15 @@
         <q-toolbar-title>Social Network</q-toolbar-title>
 
         <!-- #7 auth: logout -->
+        <q-btn
+          v-if="session.user"
+          flat
+          dense
+          no-caps
+          icon="logout"
+          label="Logout"
+          @click="session.logout()"
+        />
         <!-- #11 chat: badge -->
         <!-- #12 notifications: bell -->
       </q-toolbar>
