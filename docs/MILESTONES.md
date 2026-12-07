@@ -1139,6 +1139,7 @@ The whole audit passes on a lab PC, and version v1.0.0 is on Gitea.
 - [ ] Keep every question of [audit.md](resources/audit.md), in its order. Use the names the running app shows.
 - [ ] Start from a clean seed: `docker compose down -v`, then `./scripts/docker.sh`.
 - [ ] Register one new account, only for the register check.
+- [ ] ST2 and B1 match the code: every migration file, and the GitHub flow of #7. A new email opens the register form. A known email links after one password login.
 
 ***
 
@@ -1176,7 +1177,7 @@ These checks come from [PRD 6 Acceptance](PRD.md#6-acceptance).
 - [ ] On a lab PC, clone `main`. Run `./scripts/docker.sh`. Both containers start.
 - [ ] `docker ps -a --size` shows `backend` and `frontend`, both with a size above zero.
 - [ ] Open `http://localhost:3000`. The app opens.
-- [ ] In `sqlite3`, `.tables` shows every table. `SELECT version, dirty FROM schema_migrations;` shows `5|0`.
+- [ ] In `sqlite3`, `.tables` shows every table. `SELECT version, dirty FROM schema_migrations;` shows the number of the newest file in `backend/internal/db/migrations/sqlite`, and `0`.
 - [ ] Every question of the Audit Board passes, with three browsers and the demo accounts.
 - [ ] Every audit bonus we built can be shown.
 - [ ] Every step of the Xtras Board passes.

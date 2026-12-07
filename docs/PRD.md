@@ -209,7 +209,7 @@ A follower is a request that was **accepted**. A pending request does not count.
 
 ### 3.6 Data
 
-SQLite, one file. The tables come from 4 migrations. A fifth migration adds the demo data (bonus).
+SQLite, one file. The tables come from 4 migrations. A fifth migration adds the demo data (bonus). A sixth adds `users.github_id` for the GitHub login (bonus).
 Migrations are inside the binary (`go:embed`) and run at every start. We never edit a migration that is in `dev`. We add a new one.
 
 | Migration | Tables | Main fields |
@@ -228,6 +228,7 @@ Migrations are inside the binary (`go:embed`) and run at every start. We never e
 | `000004_create_chat_tables` | `messages` | `sender_id`, `recipient_id` or `group_id`, `body`, `edited_at` |
 | | `chat_reads` | `user_id`, `peer_id` or `group_id`, `last_read_id`. One row per user per chat. |
 | `000005_seed_data` (bonus) | none | The demo users and their data |
+| `000006_github_id` (bonus) | `users` | `github_id`: the GitHub user id, unique, empty without a GitHub login |
 
 Rules:
 

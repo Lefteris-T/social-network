@@ -116,6 +116,7 @@ Length counts **characters**, not bytes. An emoji is one character. The one exce
 | OAuth (bonus): the email already has an account, with no `github_id` | No login yet. The user logs in with the password once. Then GitHub is linked. No second account. | #7 |
 | OAuth (bonus): a linked GitHub user changed the email on GitHub | Log in to the linked account. The link is the GitHub `id`, never the email. | #7 |
 | OAuth (bonus): a GitHub register is left open, then the user registers another email | The account gets the typed email, with no `github_id`. `sn_oauth` is cleared. | #7 |
+| OAuth (bonus): a linked user links another GitHub account with the same email, after one password login | The new GitHub `id` replaces the old one. The last linked GitHub account wins. | #7 |
 
 ## 4. Followers and profiles (#8)
 
