@@ -211,6 +211,7 @@ const isRegister = computed(() => route.path === '/register')
 const GITHUB_ERRORS = {
   github: 'GitHub login failed or was cancelled.',
   email: 'Your GitHub account has no verified primary email.',
+  link: 'This email already has an account. Log in with your password once to connect GitHub.',
 }
 const githubError = computed(() => GITHUB_ERRORS[route.query.error] || '')
 const githubEmail = computed(() => (isRegister.value && typeof route.query.email === 'string' ? route.query.email : ''))
@@ -246,8 +247,9 @@ watch(isRegister, () => {
   loginError.value = ''
 })
 
-// Fill the form from GitHub. The email is locked: the server uses its own copy
-// (sn_oauth) anyway. The names are only suggestions, and stay editable.
+// Fill the register form from GitHub. The email is locked: the server links
+// GitHub only when the email is the one of sn_oauth. The names are only
+// suggestions, and stay editable.
 watch(githubEmail, (email) => {
   if (!email) {
     return
@@ -258,6 +260,13 @@ watch(githubEmail, (email) => {
     if (typeof value === 'string' && form[key] === '') {
       form[key] = value
     }
+  }
+}, { immediate: true })
+
+// After ?error=link, fill the login email: one login with the password links GitHub.
+watch(() => route.query.email, (email) => {
+  if (!isRegister.value && typeof email === 'string' && login.email === '') {
+    login.email = email
   }
 }, { immediate: true })
 
