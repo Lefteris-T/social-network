@@ -178,12 +178,6 @@ func authRegister(w http.ResponseWriter, r *http.Request) {
 	}
 	defer r.MultipartForm.RemoveAll()
 
-	// Bonus: after a GitHub login, the email comes from sn_oauth, never the form.
-	oauthToken, oauthEmail := oauthPending(r)
-	if oauthEmail != "" {
-		r.Form.Set("email", oauthEmail)
-	}
-
 	in, fields := validateRegister(r)
 	if len(fields) > 0 {
 		writeError(w, http.StatusBadRequest, "Check the form.", fields)
@@ -196,6 +190,14 @@ func authRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Bonus: after a GitHub login, link GitHub only when the form email is
+	// the GitHub email of sn_oauth. Any other email is a plain register.
+	oauthToken, pending, hasPending := oauthPending(r)
+	var githubID any // NULL: no GitHub link
+	if hasPending && in.email == pending.email {
+		githubID = pending.githubID
+	}
+
 	// Save the avatar last, after every check, so a bad form leaves no file.
 	avatar, ok := imageSave(w, r, "avatar")
 	if !ok {
@@ -204,13 +206,17 @@ func authRegister(w http.ResponseWriter, r *http.Request) {
 
 	res, err := db.ExecContext(r.Context(), `
 		INSERT INTO users (email, password_hash, first_name, last_name, date_of_birth,
-			is_public, avatar, nickname, about_me)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			is_public, avatar, nickname, about_me, github_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		in.email, string(hash), in.firstName, in.lastName, in.dateOfBirth,
-		in.isPublic, emptyToNull(avatar), emptyToNull(in.nickname), emptyToNull(in.aboutMe))
+		in.isPublic, emptyToNull(avatar), emptyToNull(in.nickname), emptyToNull(in.aboutMe), githubID)
 	if err != nil {
 		if delErr := imageDelete(avatar); delErr != nil {
 			log.Printf("register: delete avatar: %v", delErr)
+		}
+		if isUniqueError(err) && strings.Contains(err.Error(), "users.github_id") {
+			writeError(w, http.StatusConflict, "This GitHub account is already linked to another account.", nil)
+			return
 		}
 		if isUniqueError(err) {
 			writeError(w, http.StatusConflict, "This email is already registered.",
@@ -284,6 +290,19 @@ func authLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Bonus: the password proves the account. If this browser has just come
+	// from GitHub with the same email, link that GitHub account now.
+	if oauthToken, pending, ok := oauthPending(r); ok {
+		if email == pending.email {
+			_, err := db.ExecContext(r.Context(),
+				"UPDATE users SET github_id = ? WHERE id = ?", pending.githubID, id)
+			if err != nil {
+				log.Printf("login: link github: %v", err) // the login itself goes on
+			}
+		}
+		oauthForget(w, oauthToken)
+	}
+
 	u, err := userByID(id)
 	if err != nil {
 		dbErrorOperation(w, err, "load user for login")
@@ -331,15 +350,21 @@ func authMe(w http.ResponseWriter, r *http.Request) {
 //
 //  1. GET /api/auth/github sends the browser to GitHub, with a random state.
 //  2. GitHub sends it back to GET /api/auth/github/callback with a code.
-//  3. The server trades the code for a token, and asks GitHub for the email.
-//  4. A known email logs in. A new email opens the register form first.
+//  3. The server trades the code for a token, and asks GitHub for the
+//     primary verified email and the user id.
+//  4. A known github_id logs in at once.
+//  5. An email that already has an account is never logged in at once
+//     (pre-hijacking): the user logs in with the password once, and that
+//     login links GitHub. A new email opens the register form first.
 //
+// An account is linked by the durable GitHub user id, never by the email:
+// https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/best-practices-for-creating-an-oauth-app
 // See https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps
 // ---------------------------------------------------------------------------
 
 const (
 	oauthStateCookie = "sn_oauth_state" // the random state, for the callback check
-	oauthCookie      = "sn_oauth"       // points to a new email waiting for register
+	oauthCookie      = "sn_oauth"       // points to a GitHub login waiting for a register or a login
 	oauthStatePath   = "/api/auth/github"
 	oauthStateLife   = 10 * time.Minute
 	oauthPendingLife = 10 * time.Minute
@@ -367,10 +392,12 @@ func githubCallbackURL(r *http.Request) string {
 	return "http://" + r.Host + "/api/auth/github/callback"
 }
 
-// oauthEntry is a new GitHub email, waiting for the register form.
+// oauthEntry is a GitHub login with no linked account yet, waiting for a
+// register or a password login with the same email.
 type oauthEntry struct {
-	email   string
-	expires time.Time
+	githubID int64
+	email    string
+	expires  time.Time
 }
 
 var (
@@ -378,8 +405,8 @@ var (
 	oauthEntries = map[string]oauthEntry{} // sn_oauth token → entry
 )
 
-// oauthRemember keeps a new email for 10 minutes and sets sn_oauth.
-func oauthRemember(w http.ResponseWriter, email string) {
+// oauthRemember keeps the GitHub id and email for 10 minutes and sets sn_oauth.
+func oauthRemember(w http.ResponseWriter, githubID int64, email string) {
 	token := uuid.NewString()
 	now := time.Now()
 
@@ -389,7 +416,7 @@ func oauthRemember(w http.ResponseWriter, email string) {
 			delete(oauthEntries, t)
 		}
 	}
-	oauthEntries[token] = oauthEntry{email: email, expires: now.Add(oauthPendingLife)}
+	oauthEntries[token] = oauthEntry{githubID: githubID, email: email, expires: now.Add(oauthPendingLife)}
 	oauthMu.Unlock()
 
 	http.SetCookie(w, &http.Cookie{
@@ -398,23 +425,25 @@ func oauthRemember(w http.ResponseWriter, email string) {
 	})
 }
 
-// oauthPending returns the sn_oauth token and its email, or "" when there
-// is none or it expired.
-func oauthPending(r *http.Request) (token, email string) {
+// oauthPending returns the sn_oauth token and its entry. The token is set
+// whenever the browser sends the cookie, so it can be cleared; ok is false
+// when there is no entry or it expired.
+func oauthPending(r *http.Request) (token string, entry oauthEntry, ok bool) {
 	cookie, err := r.Cookie(oauthCookie)
 	if err != nil || cookie.Value == "" {
-		return "", ""
+		return "", oauthEntry{}, false
 	}
 	oauthMu.Lock()
 	defer oauthMu.Unlock()
-	e, ok := oauthEntries[cookie.Value]
-	if !ok || time.Now().After(e.expires) {
-		return "", ""
+	e, found := oauthEntries[cookie.Value]
+	if !found || time.Now().After(e.expires) {
+		return cookie.Value, oauthEntry{}, false
 	}
-	return cookie.Value, e.email
+	return cookie.Value, e, true
 }
 
-// oauthForget deletes the entry and clears sn_oauth, after a register.
+// oauthForget deletes the entry and clears sn_oauth, after every register
+// and every correct login.
 func oauthForget(w http.ResponseWriter, token string) {
 	if token == "" {
 		return
@@ -477,7 +506,8 @@ func authGithubCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 3. Trade the code for a token, then ask for the primary verified email.
+	// 3. Trade the code for a token, then ask for the primary verified email
+	// and the profile: its id is the link, never the email.
 	token, err := githubToken(r, clientID, secret, code)
 	if err != nil {
 		log.Printf("github token: %v", err)
@@ -496,9 +526,16 @@ func authGithubCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	email = strings.ToLower(email)
 
-	// 4. A known email logs in at once.
+	profile, err := githubProfile(r, token)
+	if err != nil || profile.ID <= 0 {
+		log.Printf("github profile: id %d, %v", profile.ID, err)
+		http.Redirect(w, r, "/login?error=github", http.StatusFound)
+		return
+	}
+
+	// 4. A known GitHub account logs in at once.
 	var id int64
-	err = db.QueryRowContext(r.Context(), "SELECT id FROM users WHERE email = ?", email).Scan(&id)
+	err = db.QueryRowContext(r.Context(), "SELECT id FROM users WHERE github_id = ?", profile.ID).Scan(&id)
 	switch {
 	case err == nil:
 		if !sessionCreate(w, r, id) {
@@ -511,16 +548,29 @@ func authGithubCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 5. A new email fills in the register form first. The names from the
+	// Not linked yet: remember this GitHub login for the register or login.
+	oauthRemember(w, profile.ID, email)
+
+	// 5. The email already has an account: never log in at once. Someone may
+	// have made a GitHub account with another person's email. The owner logs
+	// in with the password once; that login links GitHub.
+	var exists bool
+	err = db.QueryRowContext(r.Context(), "SELECT EXISTS (SELECT 1 FROM users WHERE email = ?)", email).Scan(&exists)
+	if err != nil {
+		dbErrorOperation(w, err, "find github email")
+		return
+	}
+	if exists {
+		http.Redirect(w, r, "/login?error=link&email="+url.QueryEscape(email), http.StatusFound)
+		return
+	}
+
+	// 6. A new email fills in the register form first. The names from the
 	// GitHub profile are only suggestions: the user can change them.
-	oauthRemember(w, email)
 	q := url.Values{}
 	q.Set("email", email)
-	login, name, err := githubProfile(r, token)
-	if err != nil {
-		log.Printf("github profile: %v", err) // not needed to go on
-	}
-	first, last := splitName(name)
+	first, last := splitName(profile.Name)
+	login := profile.Login
 	setIfNotEmpty(q, "first_name", first)
 	setIfNotEmpty(q, "last_name", last)
 	setIfNotEmpty(q, "nickname", cutRunes(login, maxNickname))
@@ -555,23 +605,25 @@ func githubToken(r *http.Request, clientID, secret, code string) (string, error)
 	return out.AccessToken, nil
 }
 
-// githubProfile returns the GitHub username and the display name ("" when unset).
-func githubProfile(r *http.Request, token string) (login, name string, err error) {
+// githubUser is the part of GET /user that we use.
+type githubUser struct {
+	ID    int64  `json:"id"`    // durable: the link to our account
+	Login string `json:"login"` // the username
+	Name  string `json:"name"`  // the display name, "" when unset
+}
+
+// githubProfile returns the GitHub user of the token.
+func githubProfile(r *http.Request, token string) (githubUser, error) {
+	var profile githubUser
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, githubUserURL, nil)
 	if err != nil {
-		return "", "", err
+		return profile, err
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Accept", "application/vnd.github+json")
 
-	var profile struct {
-		Login string `json:"login"`
-		Name  string `json:"name"`
-	}
-	if err := githubDo(req, &profile); err != nil {
-		return "", "", err
-	}
-	return profile.Login, profile.Name, nil
+	err = githubDo(req, &profile)
+	return profile, err
 }
 
 // splitName turns "Sofia Maria Papadopoulou" into "Sofia" and "Maria Papadopoulou",
