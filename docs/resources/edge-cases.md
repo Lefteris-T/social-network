@@ -25,7 +25,7 @@ First suggestions, like the size limits in PRD 3.3. Change them here and in the 
 | JSON body | 1 MB (`413`) |
 | Image file | 10 MB (`413`), JPEG, PNG or GIF only (`415`) |
 | Email | up to 254 characters, one `@`, no spaces |
-| Password | 8 to 72 bytes (bcrypt reads only 72) |
+| Password | at least 8 characters, at most 72 bytes (bcrypt reads only 72) |
 | First and last name | 1 to 50 characters |
 | Nickname | up to 30 characters, optional |
 | About me | up to 500 characters, optional |
@@ -35,7 +35,7 @@ First suggestions, like the size limits in PRD 3.3. Change them here and in the 
 | Group or event description | up to 500 characters |
 | Page size | `limit` 1 to 50. Default 20. Chat history and comments (bonus) 10. |
 
-Length counts **characters**, not bytes. An emoji is one character. Leading and trailing spaces are trimmed before every check.
+Length counts **characters**, not bytes. An emoji is one character. The one exception: the password maximum counts bytes. Leading and trailing spaces are trimmed before every check.
 
 ---
 
@@ -91,7 +91,7 @@ Length counts **characters**, not bytes. An emoji is one character. Leading and 
 | Same email in other letter case (`A@x.com` and `a@x.com`) | `409`. Email is saved in lower case. | #7 |
 | Email with spaces around it | Trimmed, then accepted | #7 |
 | Not an email (`abc`, `a@`, `@b.com`) | `400` on `email` | #7 |
-| Password shorter than 8, or longer than 72 bytes | `400` on `password` | #7 |
+| Password shorter than 8 characters, or longer than 72 bytes | `400` on `password` | #7 |
 | Date of birth in the future, or invalid (`2020-02-30`) | `400` on `date_of_birth` | #7 |
 | Name with only spaces | `400` | #7 |
 | Nickname, avatar and about me left empty | Accepted | #7 |
@@ -113,7 +113,9 @@ Length counts **characters**, not bytes. An emoji is one character. Leading and 
 | OAuth (bonus): the user cancels at GitHub or Google | Back to the login page with a short message | #7 |
 | OAuth (bonus): `state` is missing or wrong | `400`. No session is made. | #7 |
 | OAuth (bonus): the provider gives no email | A clear message. No account is made. | #7 |
-| OAuth (bonus): the email already has an account | Log in to that account. No second account. | #7 |
+| OAuth (bonus): the email already has an account, with no `github_id` | No login yet. The user logs in with the password once. Then GitHub is linked. No second account. | #7 |
+| OAuth (bonus): a linked GitHub user changed the email on GitHub | Log in to the linked account. The link is the GitHub `id`, never the email. | #7 |
+| OAuth (bonus): a GitHub register is left open, then the user registers another email | The account gets the typed email, with no `github_id`. `sn_oauth` is cleared. | #7 |
 
 ## 4. Followers and profiles (#8)
 
@@ -224,7 +226,7 @@ Length counts **characters**, not bytes. An emoji is one character. Leading and 
 |---|---|---|
 | ★ Connect to `/ws` without a login | Refused with `401`. No connection. | #6 |
 | ★ Connect from another origin | Refused. `CheckOrigin` is the default, never `return true`. | #6 |
-| The session ends while the tab is open | The server closes the socket. The page goes to the login. | #6 |
+| The session ends while the tab is open: logout, password change, a new login, the 11th login, or expiry | The server closes the socket. The page goes to the login. | #6, #7, #8, #14 |
 | ★ Same user, three tabs | Every tab gets every message and notification | #6, #11 |
 | Message is not valid JSON, or has no `type` | The server sends `error`. The connection stays. | #6 |
 | Unknown `type` | `error` message | #6 |

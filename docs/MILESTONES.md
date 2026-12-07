@@ -487,7 +487,7 @@ The server gets the "who sees what" rules and the WebSocket hub. Later issues ca
 
 ***
 
-##### `backend/internal/app/rules.go`, `backend/internal/app/images.go` (only `imageServe`)
+##### `backend/internal/app/rules.go`, `backend/internal/app/images.go` (only `imageServe`), `backend/internal/app/http_test.go` (only the image tests)
 - [ ] Add `isFollower(followerID, userID int64) bool`. Only an `accepted` follow counts.
 - [ ] Add `canSeeProfile(viewerID, userID int64) bool`: the owner, anyone for a public profile, or a follower.
 - [ ] Add `isMember(userID, groupID int64) bool`. Only the status `member` counts.
@@ -506,6 +506,7 @@ The server gets the "who sees what" rules and the WebSocket hub. Later issues ca
   - no row: `false`.
 - [ ] Call `canSeeImage` in `imageServe`, before the file is sent. `false`: `404`.
 - [ ] Return `false` on a database error, and log it.
+- [ ] In `http_test.go`, make each test image the image of a public post. `canSeeImage` needs that row.
 
 ***
 
@@ -623,7 +624,7 @@ Users register, log in and log out. A login stays until logout, in every browser
 
 ***
 
-##### `frontend/src/stores/session.js`, `frontend/src/router/index.js`, `frontend/src/layouts/MainLayout.vue` (only the #7 spot)
+##### `frontend/src/stores/session.js`, `frontend/src/router/index.js`, `frontend/src/layouts/MainLayout.vue` (only the #7 spot), `frontend/src/api.js` (only `loginPageOpen`)
 - [ ] Add `loaded`, `load()` and `logout()` to the store.
 - [ ] Make `load()` call `GET /api/me`, set `user` and `loaded`, and call `wsConnect()` when logged in.
 - [ ] Make `logout()` call `POST /api/logout` and `wsClose()`, then reload the app at `/login`.
@@ -632,10 +633,11 @@ Users register, log in and log out. A login stays until logout, in every browser
 - [ ] Send a logged-out user to `/login`, except from `/login` and `/register`.
 - [ ] Send a logged-in user from `/login` or `/register` to `/`.
 - [ ] Add a Logout button to the header spot of `MainLayout`. It calls `session.logout()`.
+- [ ] In `api.js`, make `loginPageOpen` accept `/register` too. A `401` there is expected.
 
 ***
 
-##### Bonus, not required: GitHub login (`backend/internal/app/auth.go`, `.env.example`, `compose.yaml`, `frontend/src/pages/AuthPage.vue`)
+##### Bonus, not required: GitHub login (`backend/internal/app/auth.go`, `backend/internal/db/migrations/sqlite/000006_github_id.up.sql`, `000006_github_id.down.sql`, `.env.example`, `compose.yaml`, `backend/Dockerfile`, `frontend/src/pages/AuthPage.vue`)
 Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty in your PR.
 - [ ] Read `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` from the env. Optional template (private repo): [oauth_flow.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/oauth_flow.go). See [GitHub OAuth apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps). [Google](https://developers.google.com/identity/protocols/oauth2/web-server) works too, but one provider is enough.
 - [ ] Add `GET /api/auth/github`. Without the two values, answer `404` "GitHub login is not set up."
@@ -644,16 +646,24 @@ Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty
 - [ ] Add `GET /api/auth/github/callback`. A missing or wrong `state` gives `400`, and no session. Optional template (private repo): [oauth_handlers.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/oauth_handlers.go).
 - [ ] Take the primary verified email from GitHub. Optional template (private repo): [oauth_provider.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/oauth_provider.go).
 - [ ] Redirect to `/login?error=github` when the user cancels, and `/login?error=email` without a verified email.
-- [ ] Log in a known email at once, then redirect to `/`.
-- [ ] Keep a new email in memory for 10 minutes, behind the `HttpOnly` cookie `sn_oauth`. Optional template (private repo): [oauth_store.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/oauth_store.go).
-- [ ] Redirect a new email to `/register?email=<email>`. `POST /api/register` then takes the email from `sn_oauth`, not the form.
-- [ ] Forget the entry and clear `sn_oauth` after that register.
+- [ ] Add the migration `000006_github_id`: a column `github_id INTEGER` in `users`, with a `UNIQUE` index. The down file removes both.
+- [ ] Take the user `id` from `GET /user` too. Link an account by this `id`, never by the email. See [GitHub best practices](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/best-practices-for-creating-an-oauth-app#use-the-durable-unique-id-to-store-the-user). If the call fails, redirect to `/login?error=github`.
+- [ ] A known `github_id`: log in at once, then redirect to `/`.
+- [ ] Otherwise, keep the `id` and the email in memory for 10 minutes, behind the `HttpOnly` cookie `sn_oauth`. Optional template (private repo): [oauth_store.go](https://platform.zone01.gr/git/kchatzian/forum/src/branch/forum-optionals/internal/app/oauth_store.go).
+- [ ] An email that already has an account: never log in at once. Redirect to `/login?error=link&email=<email>`. See [Pre-hijacked accounts](https://arxiv.org/abs/2205.10174), "Classic-Federated Merge".
+- [ ] A new email: redirect to `/register?email=<email>`.
+- [ ] In `POST /api/register`, save the `github_id` only when the form email equals the email of `sn_oauth`. Otherwise it is a plain register.
+- [ ] In `POST /api/login`, after a correct password, save the `github_id` when the email equals the email of `sn_oauth`.
+- [ ] Forget the entry and clear `sn_oauth` after every register and every correct login.
 - [ ] Add `GITHUB_CLIENT_ID=` and `GITHUB_CLIENT_SECRET=` to `.env.example`, both empty.
 - [ ] Add a comment to `.env.example`: copy it to `.env`. Give the callback URL `http://localhost:3000/api/auth/github/callback`.
 - [ ] Pass both values to `backend` in `compose.yaml`, as `GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}`. Do the same for the secret.
 - [ ] Leave out `env_file`. Compose reads `.env` on its own.
+- [ ] Add `ca-certificates` to the backend image in `backend/Dockerfile`. The calls to GitHub use HTTPS.
 - [ ] Add a "Login with GitHub" button to `AuthPage`. It opens `/api/auth/github`.
-- [ ] Show `?error=github` and `?error=email` as a short message. Fill the email from `?email=`, and lock that box.
+- [ ] Show `?error=github`, `?error=email` and `?error=link` as a short message. For `link`: "This email already has an account. Log in with your password once to connect GitHub."
+- [ ] On `/register`, fill the email from `?email=`, and lock that box. On `/login`, fill the email from `?email=`.
+- [ ] Optional: fill first name, last name and nickname from the GitHub profile. The user can change them.
 
 #### Done when
 - [ ] Open `http://localhost:3000`. You land on `/login`.
@@ -667,7 +677,8 @@ Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty
 - [ ] Open the app in two tabs of one browser. Log out in one tab. The other tab opens `/login` at once.
 - [ ] Run `curl -i http://localhost:3000/api/me`. You see `401`.
 - [ ] **Bonus, if done:** fill `.env` from `.env.example`, and run `./scripts/docker.sh`. Click "Login with GitHub".
-- [ ] **Bonus, if done:** a new GitHub email opens the register form, with the email filled. A known email logs in.
+- [ ] **Bonus, if done:** a new GitHub email opens the register form, with the email filled. After the register, log out. "Login with GitHub" logs in at once.
+- [ ] **Bonus, if done:** register your GitHub email with a password first. Log out. Click "Login with GitHub". You land on `/login` with the link message. Log in with the password, then log out. "Login with GitHub" now logs in at once.
 
 ---
 
@@ -824,6 +835,13 @@ Users write posts and comments, with an image or a GIF. The author chooses who s
 
 ***
 
+##### `backend/internal/app/images.go` (only `imageSave`), `backend/internal/db/migrations/sqlite/000007_index_images.up.sql`, `000007_index_images.down.sql`
+- [ ] In `imageSave`, put each `400`, `413` and `415` message in `fields[<field>]` too. The form shows it under the file box.
+- [ ] Add the migration `000007_index_images`: one index on `users.avatar`, `posts.image` and `comments.image` each. `canSeeImage` looks up these columns. See [CREATE INDEX](https://www.sqlite.org/lang_createindex.html).
+- [ ] Make the down file drop the three indexes.
+
+***
+
 ##### `frontend/src/components/PostCard.vue`, `frontend/src/components/PostForm.vue`
 - [ ] Show a post in a [`QCard`](https://quasar.dev/vue-components/card): [`QAvatar`](https://quasar.dev/vue-components/avatar), name, time, text and image. Guides: [Vue 3](https://vuejs.org/guide/introduction.html), [Pinia](https://pinia.vuejs.org/core-concepts/).
 - [ ] Make the name a link to the profile. Show "edited" when `edited_at` is set.
@@ -866,6 +884,7 @@ Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty
 - [ ] Comment on a post with a PNG. The comment shows the image.
 - [ ] As helen, write a private post with a PNG, for kostas. Copy the image address. Open it as lefteris, in a second browser. You see `404`.
 - [ ] Upload a `.txt` file renamed to `.png`. You see an error under the file box.
+- [ ] Run `docker exec backend sqlite3 /data/social-network.db .indexes`. You see the three new indexes.
 - [ ] Edit your post. It shows "edited". Delete it after "Are you sure?". It goes away.
 - [ ] Open `/profile/1`. The Posts tab shows the posts of helen.
 - [ ] Write `<script>alert(1)</script>` in a post. It shows as text.
@@ -1187,10 +1206,12 @@ A user can have many sessions ([PRD Q3](PRD.md#10-decisions-and-open-questions))
 | A stolen cookie | The cookie is `HttpOnly`. Each login makes a new random token. The session ends after 7 days, or at logout. | #3, #7 |
 | A stolen cookie, after the owner changes the password | The password change ends the other sessions. | #8 |
 | Too many sessions | At most 10 per user. The oldest ends first. | #3 |
-| A tab that outlives its session | Logout closes the tabs of that session. A password change closes the tabs of the other sessions. | #6, #7, #8 |
+| A tab that outlives its session | Logout closes the tabs of that session. A password change closes the tabs of the other sessions. A new login, the 11th login and the expiry close the tabs of the session that ends. | #6, #7, #8, #14 |
 | A deleted account | `wsCloseUser` closes every tab of the user. | #6, #8 |
 
 One risk stays. The app runs on plain HTTP, so the cookie has no `Secure` flag. Someone on the same network can read it. We accept this for the audit. On HTTPS, add `Secure`.
+
+A second risk stays. A GitHub register is left open in a shared browser. Within 10 minutes, someone else registers there with that GitHub email. The new account then links to that GitHub. We accept this: it needs the same browser and that email.
 
 #### Already covered
 Each row is a risk and the issue that handles it. The category is the closest match in OWASP Top 10:2025.
@@ -1231,12 +1252,14 @@ Each row is a risk and the issue that handles it. The category is the closest ma
 
 ***
 
-##### `backend/internal/app/auth.go`, `backend/internal/app/ws.go`, `docs/PRD.md`, `docs/resources/edge-cases.md`
+##### `backend/internal/app/auth.go`, `backend/internal/app/ws.go`, `backend/internal/app/http.go` (only `sessionCreate`), `docs/PRD.md`, `docs/resources/edge-cases.md`
 - [ ] Limit the failed logins: 5 for one email from one address in 15 minutes. Then answer `429` with a `Retry-After` header. Keep the count in memory, with a mutex. See the [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html).
 - [ ] Take the address from `X-Forwarded-For`. Caddy sets it. `r.RemoteAddr` is the address of Caddy, the same for every user. A header that the client sends must not change the result.
 - [ ] Add `429` to the table of [PRD 3.3](PRD.md#33-errors).
 - [ ] Log one line for each failed login: the time, the address and the email. Never the password. See the [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
 - [ ] In `wsServe`, log the error of `Upgrade`. A refused origin then shows in the log.
+- [ ] In `sessionCreate`, call `wsCloseSession` for each session it deletes: the old one of this browser and the oldest ones. Call it after the commit.
+- [ ] In the writer of `wsServe`, check the session at each ping. When it has expired, close the socket with code `4001`.
 - [ ] Add one ★ row to [edge-cases.md](resources/edge-cases.md) for the `429` and one for the headers. #13 copies every ★ row to the Xtras Board.
 
 #### Done when
@@ -1251,8 +1274,8 @@ Start from a clean seed: `docker compose down -v`, then `./scripts/docker.sh`.
 - [ ] Copy the `sn_session` value. Run `curl -i -H "Cookie: sn_session=<value>" -H "Origin: http://evil.example" -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" http://localhost:3000/ws`. You see `403`.
 - [ ] In the console of the open app, run `const w = new WebSocket('ws://localhost:3000/ws'); w.onclose = e => console.log(e.code); w.onopen = () => w.send('x'.repeat(20000))`. You see `1009`.
 - [ ] Log in as lefteris. Call `GET /api/posts/3/comments` and `GET /api/users/2/posts` with his cookie. Both give `404`.
-- [ ] Run `for i in $(seq 11); do curl -s -o /dev/null -X POST http://localhost:3000/api/login -H 'Content-Type: application/json' -d '{"email":"helen@test.com","password":"password123"}'; done`. Then run `docker exec backend sqlite3 /data/social-network.db "SELECT COUNT(*) FROM sessions WHERE user_id = 1;"`. You see `10`.
-- [ ] Run `docker exec backend sqlite3 /data/social-network.db "UPDATE sessions SET expires_at = '2000-01-01 00:00:00' WHERE user_id = 1;"`. Refresh helen's browser. You land on `/login`.
+- [ ] Run `for i in $(seq 11); do curl -s -o /dev/null -X POST http://localhost:3000/api/login -H 'Content-Type: application/json' -d '{"email":"helen@test.com","password":"password123"}'; done`. Then run `docker exec backend sqlite3 /data/social-network.db "SELECT COUNT(*) FROM sessions WHERE user_id = 1;"`. You see `10`. The open tab of helen opens `/login` at once.
+- [ ] Log in as helen in the browser again. Run `docker exec backend sqlite3 /data/social-network.db "UPDATE sessions SET expires_at = '2000-01-01 00:00:00' WHERE user_id = 1;"`. Within one minute, the tab opens `/login` without a refresh.
 - [ ] Run `for i in $(seq 6); do curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:3000/api/login -H 'Content-Type: application/json' -d '{"email":"kostas@test.com","password":"wrong"}'; done`. You see `401` five times, then `429`. Run `docker compose restart backend` after it.
 - [ ] Run the same loop again, with `-H 'X-Forwarded-For: 1.2.3.4'` added. The sixth answer is still `429`. Run `docker compose restart backend` after it.
 - [ ] `docker logs backend` shows one line for each wrong login and for the refused WebSocket. No line has a password.

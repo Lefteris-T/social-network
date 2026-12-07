@@ -835,11 +835,11 @@ One or two short sentences: what a user can do when this issue is done.
 | Caddy | [reverse_proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy), [file_server](https://caddyserver.com/docs/caddyfile/directives/file_server), [try_files](https://caddyserver.com/docs/caddyfile/directives/try_files) | #1 |
 | Gitea | [issue και PR templates](https://docs.gitea.com/usage/issue-pull-request-templates), [μήνυμα merge](https://docs.gitea.com/usage/merge-message-templates) | πριν το #1 |
 | Conventional Commits | [v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) | όλα |
-| Electron (optional) | [Electron mode του Quasar](https://quasar.dev/quasar-cli-vite/developing-electron-apps/introduction) | μετά το M4 |
+| Electron (optional) | [Electron mode του Quasar](https://quasar.dev/quasar-cli-vite/developing-electron-apps/introduction) | μετά το #11 |
 
 ## Αργότερα: το Electron optional
 
-Το **social-network-cross-platform-appimage** είναι ξεχωριστό project στο intra, με δικό του audit και δικό του repo. Θα το σχεδιάσουμε όταν τελειώσει το M4.
+Το **social-network-cross-platform-appimage** είναι ξεχωριστό project στο intra, με δικό του audit και δικό του repo. Θα το σχεδιάσουμε όταν τελειώσει το #11, στον φάκελο `_mandatory/social-network-cross-platform-appimage`.
 
 - **Το ίδιο stack:** το Electron mode του Quasar. `quasar dev -m electron` για ανάπτυξη, `quasar build -m electron` για AppImage, Windows και macOS (με electron-builder).
 - **Το ίδιο backend:** μιλάει με το Go αυτού του project και ξαναχρησιμοποιεί τα components και το store του chat.
