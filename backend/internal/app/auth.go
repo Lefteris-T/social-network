@@ -94,8 +94,11 @@ func validateRegister(r *http.Request) (registerInput, map[string]string) {
 		fields["email"] = msg
 	}
 
-	if len(in.password) < minPassword || len(in.password) > maxPassword {
-		fields["password"] = "Use 8 to 72 characters."
+	// The minimum counts characters; the maximum counts bytes, the bcrypt limit.
+	if utf8.RuneCountInString(in.password) < minPassword {
+		fields["password"] = "Use at least 8 characters."
+	} else if len(in.password) > maxPassword {
+		fields["password"] = "This password is too long."
 	}
 
 	if n := utf8.RuneCountInString(in.firstName); n < 1 || n > maxName {
@@ -292,16 +295,15 @@ func authLogin(w http.ResponseWriter, r *http.Request) {
 
 	// Bonus: the password proves the account. If this browser has just come
 	// from GitHub with the same email, link that GitHub account now.
-	if oauthToken, pending, ok := oauthPending(r); ok {
-		if email == pending.email {
-			_, err := db.ExecContext(r.Context(),
-				"UPDATE users SET github_id = ? WHERE id = ?", pending.githubID, id)
-			if err != nil {
-				log.Printf("login: link github: %v", err) // the login itself goes on
-			}
+	oauthToken, pending, ok := oauthPending(r)
+	if ok && email == pending.email {
+		_, err := db.ExecContext(r.Context(),
+			"UPDATE users SET github_id = ? WHERE id = ?", pending.githubID, id)
+		if err != nil {
+			log.Printf("login: link github: %v", err) // the login itself goes on
 		}
-		oauthForget(w, oauthToken)
 	}
+	oauthForget(w, oauthToken)
 
 	u, err := userByID(id)
 	if err != nil {
@@ -544,7 +546,8 @@ func authGithubCallback(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusFound)
 		return
 	case !errors.Is(err, sql.ErrNoRows):
-		dbErrorOperation(w, err, "find github user")
+		log.Printf("github callback: find user: %v", err)
+		http.Redirect(w, r, "/login?error=github", http.StatusFound)
 		return
 	}
 
@@ -557,7 +560,8 @@ func authGithubCallback(w http.ResponseWriter, r *http.Request) {
 	var exists bool
 	err = db.QueryRowContext(r.Context(), "SELECT EXISTS (SELECT 1 FROM users WHERE email = ?)", email).Scan(&exists)
 	if err != nil {
-		dbErrorOperation(w, err, "find github email")
+		log.Printf("github callback: find email: %v", err)
+		http.Redirect(w, r, "/login?error=github", http.StatusFound)
 		return
 	}
 	if exists {

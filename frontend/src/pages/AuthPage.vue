@@ -13,14 +13,14 @@
             </q-banner>
 
             <!-- Login -->
-            <q-form v-if="!isRegister" class="q-gutter-md" @submit="submitLogin">
+            <q-form v-if="!isRegister" class="q-gutter-md" novalidate @submit="submitLogin">
               <q-input
                 v-model="login.email"
                 type="email"
                 label="Email"
                 autocomplete="email"
                 outlined
-                :rules="[required]"
+                :rules="[required, validEmail]"
                 :error="!!errors.email"
                 :error-message="errors.email"
                 @update:model-value="clearError('email')"
@@ -63,7 +63,7 @@
             </q-form>
 
             <!-- Register -->
-            <q-form v-else class="q-gutter-md" @submit="submitRegister">
+            <q-form v-else class="q-gutter-md" novalidate @submit="submitRegister">
               <q-input
                 v-model="form.email"
                 type="email"
@@ -72,7 +72,7 @@
                 outlined
                 :readonly="!!githubEmail"
                 :hint="githubEmail ? 'From GitHub' : undefined"
-                :rules="[required]"
+                :rules="[required, validEmail]"
                 :error="!!errors.email"
                 :error-message="errors.email"
                 @update:model-value="clearError('email')"
@@ -81,7 +81,7 @@
                 v-model="form.password"
                 type="password"
                 label="Password *"
-                hint="8 to 72 characters"
+                hint="At least 8 characters"
                 autocomplete="new-password"
                 outlined
                 :rules="[required]"
@@ -185,8 +185,8 @@
           </q-card-section>
 
           <q-card-section class="text-center">
-            <router-link v-if="isRegister" to="/login">Already have an account? Log in</router-link>
-            <router-link v-else to="/register">No account yet? Register</router-link>
+            <router-link v-if="isRegister" to="/login" class="text-blue-5">Already have an account? Log in</router-link>
+            <router-link v-else to="/register" class="text-blue-5">No account yet? Register</router-link>
           </q-card-section>
         </q-card>
       </q-page>
@@ -195,7 +195,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Notify } from 'quasar'
 import { api } from '@/api.js'
@@ -294,6 +294,21 @@ function required (value) {
   return (value !== null && String(value).trim() !== '') || 'Required.'
 }
 
+// The same rule as checkEmail in auth.go: one @, text on both sides, no spaces.
+function validEmail (value) {
+  const email = String(value ?? '').trim()
+  const at = email.indexOf('@')
+  const ok = at > 0 && at === email.lastIndexOf('@') && at < email.length - 1 && !/\s/.test(email)
+  return ok || 'Enter a valid email.'
+}
+
+// Back from GitHub can restore this page from the browser cache, still loading.
+function resetGithubBusy (event) {
+  if (event.persisted) githubBusy.value = false
+}
+onMounted(() => window.addEventListener('pageshow', resetGithubBusy))
+onUnmounted(() => window.removeEventListener('pageshow', resetGithubBusy))
+
 function clearError (field) {
   if (errors.value[field]) {
     errors.value = { ...errors.value, [field]: '' }
@@ -355,5 +370,10 @@ async function submitRegister () {
 .auth-card {
   width: 100%;
   max-width: 440px;
+}
+
+/* A lighter red for error text on the dark card (WCAG AA, 5.6:1). */
+.auth-card .q-form {
+  --q-negative: #e57373;
 }
 </style>
