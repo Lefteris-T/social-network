@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -165,6 +166,68 @@ func imageDelete(name string) error {
 	}
 
 	return err
+}
+
+// imageCleanup removes uploads that are no longer referenced by any database row.
+// Very recent files are left alone because an upload may have been saved just before
+// its owning row is inserted by another request.
+func imageCleanup() {
+	used := make(map[string]struct{})
+	rows, err := db.Query(`
+		SELECT avatar FROM users WHERE avatar IS NOT NULL
+		UNION
+		SELECT image FROM posts WHERE image IS NOT NULL
+		UNION
+		SELECT image FROM comments WHERE image IS NOT NULL`)
+	if err != nil {
+		log.Printf("image cleanup: list used images: %v", err)
+		return
+	}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			log.Printf("image cleanup: scan used image: %v", err)
+			rows.Close()
+			return
+		}
+		used[name] = struct{}{}
+	}
+	if err := rows.Err(); err != nil {
+		log.Printf("image cleanup: read used images: %v", err)
+		rows.Close()
+		return
+	}
+	if err := rows.Close(); err != nil {
+		log.Printf("image cleanup: close used images: %v", err)
+		return
+	}
+
+	uploads := filepath.Join(dataDir, "uploads")
+	entries, err := os.ReadDir(uploads)
+	if err != nil {
+		log.Printf("image cleanup: read uploads: %v", err)
+		return
+	}
+	cutoff := time.Now().Add(-time.Minute)
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		if _, ok := used[entry.Name()]; ok {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			log.Printf("image cleanup: stat %q: %v", entry.Name(), err)
+			continue
+		}
+		if !info.Mode().IsRegular() || info.ModTime().After(cutoff) {
+			continue
+		}
+		if err := os.Remove(filepath.Join(uploads, entry.Name())); err != nil && !errors.Is(err, os.ErrNotExist) {
+			log.Printf("image cleanup: remove %q: %v", entry.Name(), err)
+		}
+	}
 }
 
 // imageContentWriter converts ServeContent's errors before they are committed.
