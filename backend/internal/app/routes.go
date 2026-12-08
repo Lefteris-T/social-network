@@ -43,6 +43,18 @@ func Routes() http.Handler {
 	mux.HandleFunc("GET /api/auth/github/callback", authGithubCallback)
 
 	// #8 profile-followers
+	mux.Handle("GET /api/users", requireLogin(http.HandlerFunc(usersList)))
+	mux.Handle("GET /api/users/{id}", requireLogin(http.HandlerFunc(usersGet)))
+	mux.Handle("PUT /api/me/privacy", requireLogin(http.HandlerFunc(usersPrivacy)))
+	mux.Handle("PUT /api/me", requireLogin(http.HandlerFunc(usersUpdate)))
+	mux.Handle("PUT /api/me/password", requireLogin(http.HandlerFunc(usersPassword)))
+	mux.Handle("DELETE /api/me", requireLogin(http.HandlerFunc(usersDelete)))
+	mux.Handle("POST /api/users/{id}/follow", requireLogin(http.HandlerFunc(followCreate)))
+	mux.Handle("DELETE /api/users/{id}/follow", requireLogin(http.HandlerFunc(followDelete)))
+	mux.Handle("POST /api/follow-requests/{userId}/accept", requireLogin(http.HandlerFunc(followAccept)))
+	mux.Handle("POST /api/follow-requests/{userId}/decline", requireLogin(http.HandlerFunc(followDecline)))
+	mux.Handle("GET /api/users/{id}/followers", requireLogin(http.HandlerFunc(followFollowers)))
+	mux.Handle("GET /api/users/{id}/following", requireLogin(http.HandlerFunc(followFollowing)))
 
 	// #9 posts
 
