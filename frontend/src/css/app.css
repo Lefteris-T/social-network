@@ -1,1 +1,25 @@
 /* app global css */
+
+/* Crop each avatar to its centre; Quasar stretches it. */
+.q-avatar img {
+  object-fit: cover;
+}
+
+/* Lighter red and blue for text on the dark theme (WCAG AA). */
+/* Button backgrounds keep the darker colours: white text needs them. */
+.q-field {
+  --q-negative: #e57373;
+}
+body .text-negative {
+  color: #e57373 !important;
+}
+body .text-primary,
+body .q-item.q-router-link--active,
+body .q-item--active {
+  color: #42a5f5 !important;
+}
+
+/* A darker green behind white text (WCAG AA); green text stays light. */
+body .bg-positive {
+  background: #2e7d32 !important;
+}

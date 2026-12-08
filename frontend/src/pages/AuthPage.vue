@@ -371,9 +371,4 @@ async function submitRegister () {
   width: 100%;
   max-width: 440px;
 }
-
-/* A lighter red for error text on the dark card (WCAG AA, 5.6:1). */
-.auth-card .q-form {
-  --q-negative: #e57373;
-}
 </style>
