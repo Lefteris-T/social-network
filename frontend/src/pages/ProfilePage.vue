@@ -96,7 +96,7 @@
       </q-card>
     </div>
 
-    <q-dialog v-model="editOpen" persistent>
+    <q-dialog v-model="editOpen" no-backdrop-dismiss>
       <q-card class="profile-dialog">
         <q-card-section><div class="text-h6">Edit profile</div></q-card-section>
         <q-card-section class="q-gutter-md">
@@ -115,7 +115,7 @@
       </q-card>
     </q-dialog>
 
-    <q-dialog v-model="passwordOpen" persistent>
+    <q-dialog v-model="passwordOpen" no-backdrop-dismiss>
       <q-card class="profile-dialog">
         <q-card-section><div class="text-h6">Change password</div></q-card-section>
         <q-card-section class="q-gutter-md">
@@ -129,7 +129,7 @@
       </q-card>
     </q-dialog>
 
-    <q-dialog v-model="deleteOpen" persistent>
+    <q-dialog v-model="deleteOpen" no-backdrop-dismiss>
       <q-card class="profile-dialog">
         <q-card-section>
           <div class="text-h6 text-negative">Delete account?</div>
@@ -151,35 +151,12 @@
 </template>
 
 <script setup>
-import { computed, defineComponent, h, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { Dialog, Notify, QAvatar, QItem, QItemLabel, QItemSection, QList } from 'quasar'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { Dialog, Notify } from 'quasar'
 import { useRoute } from 'vue-router'
 import { api } from '@/api.js'
+import PeopleList from '@/components/PeopleList.vue'
 import { useSessionStore } from '@/stores/session.js'
-
-const PeopleList = defineComponent({
-  props: {
-    people: { type: Array, required: true },
-    emptyLabel: { type: String, required: true },
-  },
-  setup (props) {
-    return () => props.people.length === 0
-      ? h('div', { class: 'text-grey-6' }, props.emptyLabel)
-      : h(QList, { separator: true }, () => props.people.map((person) => h(QItem, {
-          key: person.id,
-          clickable: true,
-          to: `/profile/${person.id}`,
-        }, () => [
-          h(QItemSection, { avatar: true }, () => h(QAvatar, { color: 'primary', textColor: 'white' }, () => person.avatar
-            ? h('img', { src: avatarURL(person.avatar), alt: '' })
-            : initials(person))),
-          h(QItemSection, null, () => [
-            h(QItemLabel, null, () => `${person.first_name} ${person.last_name}`),
-            person.nickname ? h(QItemLabel, { caption: true }, () => `@${person.nickname}`) : null,
-          ]),
-        ])))
-  },
-})
 
 const route = useRoute()
 const session = useSessionStore()
@@ -216,12 +193,14 @@ function initials (person) {
   return `${person?.first_name?.[0] || ''}${person?.last_name?.[0] || ''}`.toUpperCase() || '?'
 }
 
-async function loadProfile () {
+async function loadProfile ({ clear = false } = {}) {
   const sequence = ++loadSequence
   loading.value = true
-  profile.value = null
-  followers.value = []
-  following.value = []
+  if (clear) {
+    profile.value = null
+    followers.value = []
+    following.value = []
+  }
   const id = route.params.id
   const res = await api.get(`/api/users/${encodeURIComponent(id)}`)
   if (sequence !== loadSequence) return
@@ -238,11 +217,14 @@ async function loadProfile () {
     if (sequence !== loadSequence) return
     followers.value = followersRes.ok ? followersRes.data : []
     following.value = followingRes.ok ? followingRes.data : []
+  } else {
+    followers.value = []
+    following.value = []
   }
   loading.value = false
 }
 
-watch(() => route.params.id, loadProfile, { immediate: true })
+watch(() => route.params.id, () => loadProfile({ clear: true }), { immediate: true })
 onBeforeUnmount(() => { loadSequence += 1 })
 
 function confirmPrivacy (next) {
@@ -250,7 +232,7 @@ function confirmPrivacy (next) {
     title: 'Are you sure?',
     message: `Make your profile ${next ? 'public' : 'private'}? Pending follow requests will stay pending.`,
     cancel: true,
-    persistent: true,
+    noBackdropDismiss: true,
   }).onOk(() => updatePrivacy(next))
 }
 
@@ -266,7 +248,7 @@ async function updatePrivacy (next) {
 
 function changeFollow () {
   if (profile.value.i_follow === 'accepted') {
-    Dialog.create({ title: 'Are you sure?', message: `Unfollow ${profile.value.first_name}?`, cancel: true, persistent: true })
+    Dialog.create({ title: 'Are you sure?', message: `Unfollow ${profile.value.first_name}?`, cancel: true, noBackdropDismiss: true })
       .onOk(runFollowChange)
     return
   }

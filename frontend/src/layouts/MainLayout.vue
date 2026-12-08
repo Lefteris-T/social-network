@@ -100,7 +100,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { ref, watch } from 'vue'
 import { api } from '@/api.js'
 import { useSessionStore } from '@/stores/session.js'
 
@@ -108,10 +108,16 @@ const leftDrawerOpen = ref(false)
 const session = useSessionStore()
 const people = ref([])
 
-onMounted(async () => {
+async function loadPeople () {
+  if (!session.user) {
+    people.value = []
+    return
+  }
   const res = await api.get('/api/users')
   people.value = res.ok ? res.data : []
-})
+}
+
+watch(() => session.user, loadPeople, { immediate: true })
 
 function toggleLeftDrawer () {
   leftDrawerOpen.value = !leftDrawerOpen.value
