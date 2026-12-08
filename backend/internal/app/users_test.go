@@ -129,6 +129,15 @@ func TestUsersPrivacyAndPassword(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	otherTab := &wsClient{userID: 1, token: otherToken, done: make(chan struct{})}
+	wsMu.Lock()
+	wsClients[1] = map[*wsClient]bool{otherTab: true}
+	wsMu.Unlock()
+	t.Cleanup(func() {
+		wsMu.Lock()
+		delete(wsClients, 1)
+		wsMu.Unlock()
+	})
 	r := httptest.NewRequest(http.MethodPut, "/api/me/password", strings.NewReader(`{"current_password":"password123","new_password":"new-password"}`))
 	r.Header.Set("Content-Type", "application/json")
 	r.AddCookie(&http.Cookie{Name: sessionCookieName, Value: currentToken})
@@ -142,6 +151,14 @@ func TestUsersPrivacyAndPassword(t *testing.T) {
 	}
 	if err := d.QueryRow("SELECT COUNT(*) FROM sessions WHERE token = ?", otherToken).Scan(&count); err != nil || count != 0 {
 		t.Fatalf("other session was not deleted: count=%d err=%v", count, err)
+	}
+	select {
+	case <-otherTab.done:
+		if otherTab.code != wsCloseLogout {
+			t.Fatalf("other tab close code=%d", otherTab.code)
+		}
+	default:
+		t.Fatal("other session WebSocket was not closed")
 	}
 	var hash string
 	if err := d.QueryRow("SELECT password_hash FROM users WHERE id = 1").Scan(&hash); err != nil {
@@ -175,6 +192,15 @@ func TestUsersDeleteRequiresPassword(t *testing.T) {
 		t.Fatal(err)
 	}
 	groupID, _ := group.LastInsertId()
+	deletedTab := &wsClient{userID: userID, token: "deleted-session", done: make(chan struct{})}
+	wsMu.Lock()
+	wsClients[userID] = map[*wsClient]bool{deletedTab: true}
+	wsMu.Unlock()
+	t.Cleanup(func() {
+		wsMu.Lock()
+		delete(wsClients, userID)
+		wsMu.Unlock()
+	})
 
 	checkError(t, requestAs(t, http.MethodDelete, "/api/me", `{"password":"wrong"}`, userID), http.StatusBadRequest)
 	var count int
@@ -189,6 +215,14 @@ func TestUsersDeleteRequiresPassword(t *testing.T) {
 	}
 	if err := d.QueryRow("SELECT COUNT(*) FROM groups WHERE id = ?", groupID).Scan(&count); err != nil || count != 0 {
 		t.Fatalf("created group remains: count=%d err=%v", count, err)
+	}
+	select {
+	case <-deletedTab.done:
+		if deletedTab.code != wsCloseLogout {
+			t.Fatalf("deleted account tab close code=%d", deletedTab.code)
+		}
+	default:
+		t.Fatal("deleted account WebSocket was not closed")
 	}
 	cookies := w.Result().Cookies()
 	if len(cookies) == 0 || cookies[0].Name != sessionCookieName || cookies[0].MaxAge >= 0 {
