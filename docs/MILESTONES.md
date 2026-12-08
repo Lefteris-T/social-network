@@ -842,8 +842,8 @@ Users write posts and comments, with an image or a GIF. The author chooses who s
 
 ***
 
-##### `frontend/src/components/PostCard.vue`, `frontend/src/components/PostForm.vue`, `frontend/src/components/UserAvatar.vue`
-- [ ] Add `UserAvatar.vue`: a `QAvatar` with the image, or the initials. Use it in `PostCard.vue`, `MainLayout.vue` and `ProfilePage.vue`. It replaces `avatarURL` and `initials`.
+##### `frontend/src/components/PostCard.vue`, `frontend/src/components/PostForm.vue`, `frontend/src/components/UserAvatar.vue`, `frontend/src/components/PeopleList.vue`
+- [ ] Add `UserAvatar.vue`: a `QAvatar` with the image, or the initials. Use it in `PostCard.vue`, `PeopleList.vue`, `MainLayout.vue` and `ProfilePage.vue`. It replaces `avatarURL` and `initials`.
 - [ ] Show a post in a [`QCard`](https://quasar.dev/vue-components/card): [`QAvatar`](https://quasar.dev/vue-components/avatar), name, time, text and image. Guides: [Vue 3](https://vuejs.org/guide/introduction.html), [Pinia](https://pinia.vuejs.org/core-concepts/).
 - [ ] Make the name a link to the profile. Show "edited" when `edited_at` is set.
 - [ ] Keep line breaks, and break long words. Show a grey box when the image does not load.

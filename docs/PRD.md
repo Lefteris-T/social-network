@@ -319,7 +319,7 @@ Why this shape:
 | Server | `backend/server.go` | Starts everything. Embeds the migrations. |
 | App | `backend/internal/app/` | **One** Go package. One file per subject area. Tests in `http_test.go`, `rules_test.go`, `users_test.go` and `follow_test.go` (bonus). |
 | Database | `backend/internal/db/` | SQLite connection and migrations. Tests in `sqlite_test.go` (bonus). |
-| Frontend | `frontend/src/` | 6 pages, 3 components, 1 layout, 1 store. |
+| Frontend | `frontend/src/` | 6 pages, 5 components, 1 layout, 1 store. |
 
 Full file tree: [`plan.md`](resources/plan.md).
 

@@ -16,7 +16,7 @@
 ## Αποφάσεις με μια ματιά
 
 - **Stack:** Go, SQLite και golang-migrate, με τα migrations μέσα στο binary (`go:embed`). Vue 3, Quasar 2 και Pinia σε απλή JavaScript. Caddy στο frontend container, gorilla/websocket. Δες «Stack».
-- **Ελάχιστα αρχεία:** ένα Go package (`internal/app`), ένα αρχείο ανά ενότητα του subject, 6 σελίδες και 3 components. Δες «Δομή φακέλων».
+- **Ελάχιστα αρχεία:** ένα Go package (`internal/app`), ένα αρχείο ανά ενότητα του subject, 6 σελίδες και 5 components. Δες «Δομή φακέλων».
 - **14 issues σε 4 milestones**, περίπου 3 εβδομάδες. Παίρνεις το ανοιχτό issue με τον μικρότερο αριθμό που έχει όλα τα «Χρειάζεται» του στο `dev`. Δες «Milestones και issues».
 - **Κάθε bonus μέσα σε βασικό issue:** seed στο #5, login με GitHub ή Google στο #7, popups και μία ειδοποίηση παραπάνω στο #8, `docker.sh` στο #1.
 - **Προφίλ:** όλα τα στοιχεία του register εκτός από τον κωδικό, και το email, σε όσους βλέπουν το προφίλ. Ένας χρήστης μένει συνδεδεμένος σε πολλούς browsers μαζί, το πολύ 10.
@@ -278,10 +278,12 @@ social-network/
         │   ├── GroupsPage.vue
         │   ├── GroupPage.vue     posts, events, μέλη, προσκλήσεις, chat
         │   └── ChatPage.vue
-        └── components/        μόνο ό,τι χρησιμοποιούν δύο σελίδες
+        └── components/        μόνο ό,τι χρησιμοποιείται σε δύο σημεία
             ├── PostForm.vue   feed και groups
             ├── PostCard.vue   post με τα comments του· feed, προφίλ, groups
-            └── ChatBox.vue    ιδιωτικό και group chat
+            ├── ChatBox.vue    ιδιωτικό και group chat
+            ├── UserAvatar.vue εικόνα ή αρχικά· posts, λίστες People, προφίλ
+            └── PeopleList.vue followers και following στο προφίλ
 ```
 
 - **Τα τρία μέρη που ζητά το audit:** Server = `server.go`, App = `internal/app`, Database = `internal/db`.
