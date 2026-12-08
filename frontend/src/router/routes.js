@@ -13,6 +13,7 @@ const routes = [
 
       // Each later issue adds routes under its own marked line only.
       // #8 profile-followers
+      { path: 'profile/:id', component: () => import('@/pages/ProfilePage.vue') },
       // #9 posts
       // #10 groups
       // #11 chat
