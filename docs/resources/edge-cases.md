@@ -143,7 +143,7 @@ Length counts **characters**, not bytes. An emoji is one character. The one exce
 | Change my password, new one is too short | `400` on `new_password` | #8 |
 | ★ After a password change | The other sessions of the user end, and their tabs open the login. This session stays. | #8 |
 | ★ Delete my account with a wrong password | `400` on `password`. Nothing is deleted. | #8 |
-| ★ Delete my account | Everything the user made goes. Image files go. Logged out everywhere. | #8 |
+| ★ Delete my account | Everything the user made goes. Image files go. A file younger than one minute stays until the next `imageCleanup`. Logged out everywhere. | #8 |
 | The deleted user was online in the chat | The WebSocket closes. | #8 |
 | The deleted user had a pending request or an invitation | The row is deleted. The other side's bell does not show a broken item. | #8 |
 | ★ The deleted user created a group | The group goes too, with its members, posts, events and chat (E4). The "Are you sure?" popup says so. | #8 |

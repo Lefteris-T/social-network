@@ -733,7 +733,7 @@ Users open profiles, follow each other, and manage their own account.
 - [ ] Add `i_follow` and `follows_me` to that answer: `none`, `pending` or `accepted`.
 - [ ] On your own profile, also send `created_groups`: the titles of the groups you created.
 - [ ] Add `PUT /api/me/privacy` with `is_public`. Pending requests stay pending.
-- [ ] Add `PUT /api/me`: a multipart form with every register field except the password. Reuse the checks of `auth.go`.
+- [ ] Add `PUT /api/me`: a multipart form with every register field except the password and `is_public`. `PUT /api/me/privacy` sets `is_public`. Reuse the checks of `auth.go`.
 - [ ] Answer `409` with `fields.email` for a taken email. Save a new avatar, then run `imageCleanup`.
 - [ ] Add `PUT /api/me/password` with `current_password` and `new_password`.
 - [ ] Answer `400` on `current_password` when it is wrong. Check `new_password` as the register does.
@@ -767,7 +767,7 @@ Users open profiles, follow each other, and manage their own account.
 - [ ] Show [`QTabs`](https://quasar.dev/vue-components/tabs) when `can_see` is true: Followers and Following, each a [`QList`](https://quasar.dev/vue-components/list-and-list-items) of profile links.
 - [ ] Add a spot for #9 in the tabs: `<!-- #9 posts: tab -->`.
 - [ ] On your own profile, add a [`QToggle`](https://quasar.dev/vue-components/toggle) for public and private.
-- [ ] Add Edit: a [`QDialog`](https://quasar.dev/vue-components/dialog) with the register fields, without the password.
+- [ ] Add Edit: a [`QDialog`](https://quasar.dev/vue-components/dialog) with the register fields, without the password and `is_public`.
 - [ ] Add Change password: the current password and the new one. Show `fields` under the boxes. [`Notify`](https://quasar.dev/quasar-plugins/notify) in `api.js` shows the rest.
 - [ ] Add Delete account. Ask for the password, and name the `created_groups` that go too.
 - [ ] Open `/login` after the delete.
@@ -842,7 +842,8 @@ Users write posts and comments, with an image or a GIF. The author chooses who s
 
 ***
 
-##### `frontend/src/components/PostCard.vue`, `frontend/src/components/PostForm.vue`
+##### `frontend/src/components/PostCard.vue`, `frontend/src/components/PostForm.vue`, `frontend/src/components/UserAvatar.vue`
+- [ ] Add `UserAvatar.vue`: a `QAvatar` with the image, or the initials. Use it in `PostCard.vue`, `MainLayout.vue` and `ProfilePage.vue`. It replaces `avatarURL` and `initials`.
 - [ ] Show a post in a [`QCard`](https://quasar.dev/vue-components/card): [`QAvatar`](https://quasar.dev/vue-components/avatar), name, time, text and image. Guides: [Vue 3](https://vuejs.org/guide/introduction.html), [Pinia](https://pinia.vuejs.org/core-concepts/).
 - [ ] Make the name a link to the profile. Show "edited" when `edited_at` is set.
 - [ ] Keep line breaks, and break long words. Show a grey box when the image does not load.

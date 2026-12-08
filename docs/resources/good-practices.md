@@ -116,6 +116,8 @@ Official guides for each part of our stack, in the order of the «Stack» table 
 - [Deploying a SPA](https://quasar.dev/quasar-cli-vite/developing-spa/deploying): serving `dist/spa`, with the history-mode fallback.
 - [Security DO's and DON'Ts](https://quasar.dev/security/dos-and-donts): Quasar's own security list.
 - [Color Palette](https://quasar.dev/style/color-palette) and [Dark Plugin](https://quasar.dev/quasar-plugins/dark): brand colors such as `--q-primary`, and the dark theme.
+- The colours of the dark theme live in `frontend/src/css/app.css`. Pages use `text-negative`, `text-primary` and `bg-positive` as they are.
+- Dialogs close with Esc. Use `no-backdrop-dismiss`, not `persistent`. Source: [WAI-ARIA Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction).
 - [AI Agents](https://quasar.dev/start/ai-agents): the Quasar MCP, so AI answers are for Quasar 2.
 
 ## Vite and npm

@@ -7,3 +7,4 @@ Closes #
 - [ ] Frontend: tested in two browsers. No errors in the browser console, except the `401` of `/api/me` when logged out.
 
 <!-- Tick every box that applies. Delete the Backend or Frontend line if your issue does not touch it. -->
+<!-- PR title: <type>(<slug>): <summary>, like feat(posts): posts and comments. The slug is in docs/MILESTONES.md. -->
