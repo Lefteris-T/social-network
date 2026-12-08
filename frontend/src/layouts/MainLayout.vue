@@ -70,6 +70,26 @@
         </q-item>
 
         <!-- #8 profile-followers: people -->
+        <q-separator spaced />
+        <q-item-label header>People</q-item-label>
+        <q-item
+          v-for="person in people"
+          :key="person.id"
+          clickable
+          v-ripple
+          :to="`/profile/${person.id}`"
+        >
+          <q-item-section avatar>
+            <q-avatar color="primary" text-color="white">
+              <img v-if="person.avatar" :src="avatarURL(person.avatar)" alt="">
+              <span v-else>{{ initials(person) }}</span>
+            </q-avatar>
+          </q-item-section>
+          <q-item-section>
+            <q-item-label>{{ person.first_name }} {{ person.last_name }}</q-item-label>
+            <q-item-label v-if="person.nickname" caption>@{{ person.nickname }}</q-item-label>
+          </q-item-section>
+        </q-item>
       </q-list>
     </q-drawer>
 
@@ -80,13 +100,28 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { api } from '@/api.js'
 import { useSessionStore } from '@/stores/session.js'
 
 const leftDrawerOpen = ref(false)
 const session = useSessionStore()
+const people = ref([])
+
+onMounted(async () => {
+  const res = await api.get('/api/users')
+  people.value = res.ok ? res.data : []
+})
 
 function toggleLeftDrawer () {
   leftDrawerOpen.value = !leftDrawerOpen.value
+}
+
+function avatarURL (name) {
+  return `/api/images/${encodeURIComponent(name)}`
+}
+
+function initials (person) {
+  return `${person.first_name?.[0] || ''}${person.last_name?.[0] || ''}`.toUpperCase() || '?'
 }
 </script>
