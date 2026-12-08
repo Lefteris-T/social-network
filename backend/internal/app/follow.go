@@ -6,6 +6,7 @@ import (
 	"net/http"
 )
 
+// followCreate handles POST /api/users/{id}/follow, accepting public profiles immediately.
 func followCreate(w http.ResponseWriter, r *http.Request) {
 	userID, ok := pathID(w, r, "id")
 	if !ok {
@@ -37,10 +38,6 @@ func followCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	_, err = tx.ExecContext(r.Context(), "INSERT INTO follows (follower_id, followed_id, status) VALUES (?, ?, ?)", me, userID, status)
 	if err != nil {
-		if isUniqueError(err) {
-			writeError(w, http.StatusConflict, "A follow or request already exists.", nil)
-			return
-		}
 		dbErrorOperation(w, err, "create follow")
 		return
 	}
@@ -54,6 +51,7 @@ func followCreate(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, map[string]string{"status": status})
 }
 
+// followDelete handles DELETE /api/users/{id}/follow for pending and accepted rows.
 func followDelete(w http.ResponseWriter, r *http.Request) {
 	userID, ok := pathID(w, r, "id")
 	if !ok {
@@ -78,6 +76,7 @@ func followDelete(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "none"})
 }
 
+// followRequest accepts or declines a pending request addressed to the logged-in user.
 func followRequest(w http.ResponseWriter, r *http.Request, accept bool) {
 	userID, ok := pathID(w, r, "userId")
 	if !ok {
@@ -118,6 +117,7 @@ func followRequest(w http.ResponseWriter, r *http.Request, accept bool) {
 func followAccept(w http.ResponseWriter, r *http.Request)  { followRequest(w, r, true) }
 func followDecline(w http.ResponseWriter, r *http.Request) { followRequest(w, r, false) }
 
+// followList returns accepted followers or following users when the profile is visible.
 func followList(w http.ResponseWriter, r *http.Request, followers bool) {
 	userID, ok := pathID(w, r, "id")
 	if !ok {
