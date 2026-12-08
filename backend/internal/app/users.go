@@ -7,12 +7,12 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
 )
 
+// userSummary is the public identity returned in user and follow lists.
 type userSummary struct {
 	ID        int64  `json:"id"`
 	FirstName string `json:"first_name"`
@@ -21,6 +21,7 @@ type userSummary struct {
 	Avatar    string `json:"avatar"`
 }
 
+// pathID parses a positive canonical integer from a named route parameter.
 func pathID(w http.ResponseWriter, r *http.Request, name string) (int64, bool) {
 	value := r.PathValue(name)
 	id, err := strconv.ParseInt(value, 10, 64)
@@ -31,6 +32,7 @@ func pathID(w http.ResponseWriter, r *http.Request, name string) (int64, bool) {
 	return id, true
 }
 
+// usersList handles GET /api/users without exposing email or private details.
 func usersList(w http.ResponseWriter, r *http.Request) {
 	rows, err := db.QueryContext(r.Context(), `
 		SELECT id, first_name, last_name, COALESCE(nickname, ''), COALESCE(avatar, '')
@@ -57,6 +59,7 @@ func usersList(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, users)
 }
 
+// followStatus returns the follow state in both directions between two users.
 func followStatus(viewerID, userID int64) (iFollow, followsMe string, err error) {
 	iFollow, followsMe = "none", "none"
 	rows, err := db.Query(`
@@ -82,6 +85,7 @@ func followStatus(viewerID, userID int64) (iFollow, followsMe string, err error)
 	return iFollow, followsMe, rows.Err()
 }
 
+// usersGet handles GET /api/users/{id} and hides private profile fields when required.
 func usersGet(w http.ResponseWriter, r *http.Request) {
 	userID, ok := pathID(w, r, "id")
 	if !ok {
@@ -141,6 +145,7 @@ func usersGet(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, profile)
 }
 
+// usersPrivacy handles PUT /api/me/privacy without changing pending follow requests.
 func usersPrivacy(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		IsPublic *bool `json:"is_public"`
@@ -160,6 +165,7 @@ func usersPrivacy(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]bool{"is_public": *in.IsPublic})
 }
 
+// validateProfile applies the registration field rules except password and privacy.
 func validateProfile(r *http.Request) (registerInput, map[string]string) {
 	in := registerInput{
 		email:       strings.ToLower(strings.TrimSpace(r.FormValue("email"))),
@@ -191,6 +197,7 @@ func validateProfile(r *http.Request) (registerInput, map[string]string) {
 	return in, fields
 }
 
+// usersUpdate handles PUT /api/me and replaces the avatar only when a new one is uploaded.
 func usersUpdate(w http.ResponseWriter, r *http.Request) {
 	if !readForm(w, r) {
 		return
@@ -240,6 +247,7 @@ func usersUpdate(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, u)
 }
 
+// validateNewPassword applies the registration password length rules.
 func validateNewPassword(password string) string {
 	if utf8.RuneCountInString(password) < minPassword {
 		return "Use at least 8 characters."
@@ -250,6 +258,7 @@ func validateNewPassword(password string) string {
 	return ""
 }
 
+// usersPassword handles PUT /api/me/password and closes every other session.
 func usersPassword(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Current string `json:"current_password"`
@@ -336,13 +345,7 @@ func usersPassword(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
-func clearSessionCookie(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{
-		Name: sessionCookieName, Value: "", Path: "/", Expires: time.Unix(0, 0).UTC(), MaxAge: -1,
-		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: false,
-	})
-}
-
+// usersDelete handles DELETE /api/me after verifying the current password.
 func usersDelete(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Password string `json:"password"`
@@ -370,6 +373,6 @@ func usersDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	imageCleanup()
 	wsCloseUser(me)
-	clearSessionCookie(w)
+	sessionClearCookie(w)
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

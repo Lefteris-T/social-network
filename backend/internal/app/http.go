@@ -338,6 +338,12 @@ func sessionDelete(w http.ResponseWriter, r *http.Request) bool {
 		}
 	}
 
+	sessionClearCookie(w)
+	return true
+}
+
+// sessionClearCookie expires the browser's session cookie without touching the database.
+func sessionClearCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookieName,
 		Value:    "",
@@ -348,7 +354,6 @@ func sessionDelete(w http.ResponseWriter, r *http.Request) bool {
 		SameSite: http.SameSiteLaxMode,
 		Secure:   false,
 	})
-	return true
 }
 
 // requireLogin checks the session and adds its user ID to the request context.
