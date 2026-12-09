@@ -8,8 +8,7 @@ const routes = [
     path: '/',
     component: () => import('@/layouts/MainLayout.vue'),
     children: [
-      { path: '', component: () => import('@/pages/IndexPage.vue') },
-      { path: 'second', component: () => import('@/pages/SecondPage.vue') },
+      { path: '', component: () => import('@/pages/FeedPage.vue') },
 
       // Each later issue adds routes under its own marked line only.
       // #8 profile-followers

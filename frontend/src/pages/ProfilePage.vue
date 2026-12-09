@@ -79,6 +79,7 @@
           <q-tab name="followers" label="Followers" />
           <q-tab name="following" label="Following" />
           <!-- #9 posts: tab -->
+          <q-tab name="posts" label="Posts" />
         </q-tabs>
         <q-separator />
         <q-tab-panels v-model="tab" animated>
@@ -89,6 +90,9 @@
             <people-list :people="following" empty-label="Not following anyone yet." />
           </q-tab-panel>
           <!-- #9 posts: panel -->
+          <q-tab-panel name="posts">
+            <post-list :url="`/api/users/${profile.id}/posts`" />
+          </q-tab-panel>
         </q-tab-panels>
       </q-card>
     </div>
@@ -153,6 +157,7 @@ import { Dialog, Notify } from 'quasar'
 import { useRoute } from 'vue-router'
 import { api } from '@/api.js'
 import PeopleList from '@/components/PeopleList.vue'
+import PostList from '@/components/PostList.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { useSessionStore } from '@/stores/session.js'
 
