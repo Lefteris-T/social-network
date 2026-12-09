@@ -6,10 +6,7 @@
       <q-card v-if="profile" flat bordered>
         <q-card-section class="row items-center q-col-gutter-md">
           <div class="col-auto">
-            <q-avatar size="88px" color="primary" text-color="white">
-              <img v-if="profile.avatar" :src="avatarURL(profile.avatar)" alt="Profile avatar">
-              <span v-else>{{ initials(profile) }}</span>
-            </q-avatar>
+            <user-avatar :user="profile" size="88px" alt="Profile avatar" />
           </div>
           <div class="col">
             <div class="text-h5">{{ profile.first_name }} {{ profile.last_name }}</div>
@@ -156,6 +153,7 @@ import { Dialog, Notify } from 'quasar'
 import { useRoute } from 'vue-router'
 import { api } from '@/api.js'
 import PeopleList from '@/components/PeopleList.vue'
+import UserAvatar from '@/components/UserAvatar.vue'
 import { useSessionStore } from '@/stores/session.js'
 
 const route = useRoute()
@@ -184,14 +182,6 @@ const deleteOpen = ref(false)
 const deleteBusy = ref(false)
 const deletePassword = ref('')
 const deleteFields = ref({})
-
-function avatarURL (name) {
-  return `/api/images/${encodeURIComponent(name)}`
-}
-
-function initials (person) {
-  return `${person?.first_name?.[0] || ''}${person?.last_name?.[0] || ''}`.toUpperCase() || '?'
-}
 
 async function loadProfile ({ clear = false } = {}) {
   const sequence = ++loadSequence

@@ -80,10 +80,7 @@
           :to="`/profile/${person.id}`"
         >
           <q-item-section avatar>
-            <q-avatar color="primary" text-color="white">
-              <img v-if="person.avatar" :src="avatarURL(person.avatar)" alt="">
-              <span v-else>{{ initials(person) }}</span>
-            </q-avatar>
+            <user-avatar :user="person" />
           </q-item-section>
           <q-item-section>
             <q-item-label>{{ person.first_name }} {{ person.last_name }}</q-item-label>
@@ -102,6 +99,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { api } from '@/api.js'
+import UserAvatar from '@/components/UserAvatar.vue'
 import { useSessionStore } from '@/stores/session.js'
 
 const leftDrawerOpen = ref(false)
@@ -121,13 +119,5 @@ watch(() => session.user, loadPeople, { immediate: true })
 
 function toggleLeftDrawer () {
   leftDrawerOpen.value = !leftDrawerOpen.value
-}
-
-function avatarURL (name) {
-  return `/api/images/${encodeURIComponent(name)}`
-}
-
-function initials (person) {
-  return `${person.first_name?.[0] || ''}${person.last_name?.[0] || ''}`.toUpperCase() || '?'
 }
 </script>
