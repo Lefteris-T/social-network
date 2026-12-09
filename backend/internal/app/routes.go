@@ -70,6 +70,20 @@ func Routes() http.Handler {
 	mux.Handle("DELETE /api/comments/{id}", requireLogin(http.HandlerFunc(commentsDelete)))
 
 	// #10 groups
+	mux.Handle("GET /api/groups", requireLogin(http.HandlerFunc(groupsList)))
+	mux.Handle("POST /api/groups", requireLogin(http.HandlerFunc(groupsCreate)))
+	mux.Handle("GET /api/groups/{id}", requireLogin(http.HandlerFunc(groupsGet)))
+	mux.Handle("POST /api/groups/{id}/invite", requireLogin(http.HandlerFunc(groupsInvite)))
+	mux.Handle("POST /api/groups/{id}/invitation/accept", requireLogin(http.HandlerFunc(groupsInvitationAccept)))
+	mux.Handle("POST /api/groups/{id}/invitation/decline", requireLogin(http.HandlerFunc(groupsInvitationDecline)))
+	mux.Handle("POST /api/groups/{id}/join", requireLogin(http.HandlerFunc(groupsJoin)))
+	mux.Handle("POST /api/groups/{id}/requests/{userId}/accept", requireLogin(http.HandlerFunc(groupsRequestAccept)))
+	mux.Handle("POST /api/groups/{id}/requests/{userId}/decline", requireLogin(http.HandlerFunc(groupsRequestDecline)))
+	mux.Handle("GET /api/groups/{id}/events", requireLogin(http.HandlerFunc(groupsEventsList)))
+	mux.Handle("POST /api/groups/{id}/events", requireLogin(http.HandlerFunc(groupsEventsCreate)))
+	mux.Handle("PUT /api/events/{id}/response", requireLogin(http.HandlerFunc(eventsRespond)))
+	mux.Handle("DELETE /api/groups/{id}", requireLogin(http.HandlerFunc(groupsDelete)))
+	mux.Handle("POST /api/groups/{id}/leave", requireLogin(http.HandlerFunc(groupsLeave)))
 
 	// #11 chat
 
