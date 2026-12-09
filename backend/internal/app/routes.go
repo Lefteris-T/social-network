@@ -57,6 +57,17 @@ func Routes() http.Handler {
 	mux.Handle("GET /api/users/{id}/following", requireLogin(http.HandlerFunc(followFollowing)))
 
 	// #9 posts
+	mux.Handle("GET /api/feed", requireLogin(http.HandlerFunc(postsFeed)))
+	mux.Handle("POST /api/posts", requireLogin(http.HandlerFunc(postsCreate)))
+	mux.Handle("GET /api/users/{id}/posts", requireLogin(http.HandlerFunc(postsOfUser)))
+	mux.Handle("GET /api/groups/{id}/posts", requireLogin(http.HandlerFunc(groupPosts)))
+	mux.Handle("POST /api/groups/{id}/posts", requireLogin(http.HandlerFunc(groupPostCreate)))
+	mux.Handle("GET /api/posts/{id}/comments", requireLogin(http.HandlerFunc(commentsList)))
+	mux.Handle("POST /api/posts/{id}/comments", requireLogin(http.HandlerFunc(commentsCreate)))
+	mux.Handle("PUT /api/posts/{id}", requireLogin(http.HandlerFunc(postsUpdate)))
+	mux.Handle("DELETE /api/posts/{id}", requireLogin(http.HandlerFunc(postsDelete)))
+	mux.Handle("PUT /api/comments/{id}", requireLogin(http.HandlerFunc(commentsUpdate)))
+	mux.Handle("DELETE /api/comments/{id}", requireLogin(http.HandlerFunc(commentsDelete)))
 
 	// #10 groups
 
