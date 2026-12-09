@@ -15,6 +15,8 @@ const routes = [
       { path: 'profile/:id', component: () => import('@/pages/ProfilePage.vue') },
       // #9 posts
       // #10 groups
+      { path: 'groups', component: () => import('@/pages/GroupsPage.vue') },
+      { path: 'groups/:id', component: () => import('@/pages/GroupPage.vue') },
       // #11 chat
     ],
   },
