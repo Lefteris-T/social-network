@@ -1,4 +1,23 @@
 :80 {
+    # A browser tab that opens a hidden or missing image gets the app's 404 page.
+    # An <img> tag and the API keep the JSON answer.
+    @imagePage {
+        path /api/images/*
+        header Sec-Fetch-Dest document
+    }
+    handle @imagePage {
+        reverse_proxy backend:8080 {
+            @missing status 404
+            handle_response @missing {
+                root * /srv
+                rewrite * /index.html
+                file_server {
+                    status 404
+                }
+            }
+        }
+    }
+
     @backend path /api/* /ws
     handle @backend {
         reverse_proxy backend:8080

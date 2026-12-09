@@ -166,7 +166,7 @@ Length counts **characters**, not bytes. An emoji is one character. The one exce
 | Animated GIF | Saved and shown as it is | #9 |
 | Two uploads with the same file name | Two different names. The server makes the name. | #9 |
 | Image name with `../` in `/api/images/{name}` | `404`. Never a file outside `/data/uploads`. | #3 |
-| Open the image address of a post you cannot see | `404` | #6, #9 |
+| Open the image address of a post you cannot see | `404`. A browser tab shows the app's 404 page. | #6, #9 |
 | The image file is missing on disk | `404`. The page shows a placeholder, not a broken icon. | #9 |
 | Post in a group by a non-member | `404` | #9, #10 |
 | Comment on a post you cannot see | `404` | #9 |

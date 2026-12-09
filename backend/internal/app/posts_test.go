@@ -220,13 +220,22 @@ func TestComments(t *testing.T) {
 	decodeObject(t, requestAs(t, http.MethodDelete, target, "", helen), 200)
 	checkError(t, requestAs(t, http.MethodDelete, target, "", helen), 404)
 
-	var comments []comment
+	// Post 1 has 15 comments: a page of 10, newest first, then 5.
+	var first, rest []comment
 	w = requestAs(t, http.MethodGet, "/api/posts/1/comments", "", helen)
-	if err := json.Unmarshal(w.Body.Bytes(), &comments); err != nil || len(comments) != 15 {
-		t.Fatalf("post 1 comments: %d, err %v", len(comments), err)
+	if err := json.Unmarshal(w.Body.Bytes(), &first); err != nil || len(first) != 10 {
+		t.Fatalf("post 1 first page: %d, err %v", len(first), err)
 	}
-	if comments[0].ID > comments[1].ID {
-		t.Error("comments are not oldest first")
+	if first[0].ID < first[1].ID {
+		t.Error("comments are not newest first")
+	}
+	next := fmt.Sprintf("/api/posts/1/comments?before=%d", first[9].ID)
+	w = requestAs(t, http.MethodGet, next, "", helen)
+	if err := json.Unmarshal(w.Body.Bytes(), &rest); err != nil || len(rest) != 5 {
+		t.Fatalf("post 1 second page: %d, err %v", len(rest), err)
+	}
+	if rest[0].ID >= first[9].ID {
+		t.Error("the second page repeats a comment")
 	}
 }
 

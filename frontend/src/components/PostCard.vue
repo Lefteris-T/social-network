@@ -89,6 +89,15 @@
             </q-item-section>
           </q-item>
         </q-list>
+        <q-btn
+          v-if="hasMore"
+          flat
+          no-caps
+          color="primary"
+          label="More comments"
+          :loading="moreLoading"
+          @click="loadMore"
+        />
 
         <q-form class="q-mt-md q-gutter-sm" @submit="addComment">
           <q-input
@@ -156,6 +165,10 @@ const failedImages = reactive({})
 const commentsOpen = ref(false)
 const commentsLoading = ref(false)
 const comments = ref([])
+// The server sends 10 comments per page, newest first.
+const commentPage = 10
+const hasMore = ref(false)
+const moreLoading = ref(false)
 const commentBody = ref('')
 const commentImage = ref(null)
 const commentBusy = ref(false)
@@ -218,7 +231,20 @@ async function toggleComments () {
   commentsLoading.value = false
   if (!res.ok) return
   comments.value = res.data
+  hasMore.value = res.data.length === commentPage
   commentsOpen.value = true
+}
+
+async function loadMore () {
+  const last = comments.value[comments.value.length - 1]
+  moreLoading.value = true
+  // After you delete every shown comment, the first page comes again.
+  const url = `/api/posts/${item.value.id}/comments`
+  const res = await api.get(last ? `${url}?before=${last.id}` : url)
+  moreLoading.value = false
+  if (!res.ok) return
+  comments.value.push(...res.data)
+  hasMore.value = res.data.length === commentPage
 }
 
 async function addComment () {
@@ -233,7 +259,7 @@ async function addComment () {
     commentFields.value = res.fields
     return
   }
-  comments.value.push(res.data)
+  comments.value.unshift(res.data)
   commentBody.value = ''
   commentImage.value = null
 }
@@ -287,10 +313,14 @@ function confirmDeleteComment (c) {
   text-decoration: underline;
 }
 
+/* A comment sits in a flex column, which stretches its width. */
+/* flex-start keeps the real width; contain keeps the shape. */
 .post-image {
   display: block;
+  align-self: flex-start;
   max-width: 100%;
   max-height: 480px;
+  object-fit: contain;
   border-radius: 4px;
 }
 

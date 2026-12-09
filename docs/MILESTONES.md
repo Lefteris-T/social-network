@@ -950,7 +950,7 @@ Users create groups, invite and join, and plan events.
 - [ ] Add Delete group for the creator, and Leave group for the others.
 - [ ] Ask "Are you sure?" first, with [`Dialog`](https://quasar.dev/quasar-plugins/dialog). Then open `/groups`.
 - [ ] After #8: add Invite to the Members tab, a [`QSelect`](https://quasar.dev/vue-components/select) of your followers.
-- [ ] After #9: add a Posts tab, with `PostForm` (`groupId`) and `PostCard`.
+- [ ] After #9: add a Posts tab, with `PostForm` (`groupId`) and `PostList` (`/api/groups/{id}/posts`).
 - [ ] Add `/groups` and `/groups/:id` under the `// #10 groups` spot, inside `MainLayout`.
 
 #### Done when

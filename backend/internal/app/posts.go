@@ -398,13 +398,19 @@ func visiblePostID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return postID, true
 }
 
-// commentsList handles GET /api/posts/{id}/comments: every comment, oldest first.
+// commentsList handles GET /api/posts/{id}/comments: 10 per page, newest first.
 func commentsList(w http.ResponseWriter, r *http.Request) {
 	postID, ok := visiblePostID(w, r)
 	if !ok {
 		return
 	}
-	rows, err := db.QueryContext(r.Context(), commentSelect+" WHERE c.post_id = ? ORDER BY c.id", postID)
+	before, limit, ok := readPage(w, r, 10)
+	if !ok {
+		return
+	}
+	rows, err := db.QueryContext(r.Context(), commentSelect+
+		" WHERE c.post_id = ? AND (? = 0 OR c.id < ?) ORDER BY c.id DESC LIMIT ?",
+		postID, before, before, limit)
 	if err != nil {
 		dbErrorOperation(w, err, "list comments")
 		return
