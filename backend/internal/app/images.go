@@ -57,8 +57,8 @@ func imageSave(w http.ResponseWriter, r *http.Request, field string) (string, bo
 	}
 
 	if err != nil {
-		writeError(w, http.StatusBadRequest,
-			"Invalid image upload.", nil)
+		msg := "Invalid image upload."
+		writeError(w, http.StatusBadRequest, msg, map[string]string{field: msg})
 		return "", false
 	}
 	defer file.Close()
@@ -73,8 +73,8 @@ func imageSave(w http.ResponseWriter, r *http.Request, field string) (string, bo
 	}
 
 	if len(content) > maxImageSize {
-		writeError(w, http.StatusRequestEntityTooLarge,
-			"Image is too large.", nil)
+		msg := "Image is too large."
+		writeError(w, http.StatusRequestEntityTooLarge, msg, map[string]string{field: msg})
 		return "", false
 	}
 
@@ -89,8 +89,8 @@ func imageSave(w http.ResponseWriter, r *http.Request, field string) (string, bo
 	case "image/gif":
 		extension = ".gif"
 	default:
-		writeError(w, http.StatusUnsupportedMediaType,
-			"Only JPEG, PNG and GIF images are allowed.", nil)
+		msg := "Only JPEG, PNG and GIF images are allowed."
+		writeError(w, http.StatusUnsupportedMediaType, msg, map[string]string{field: msg})
 		return "", false
 	}
 

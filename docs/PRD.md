@@ -135,7 +135,7 @@ Every error is JSON:
 ```
 
 - `error` is a short message for the user. It is always there.
-- `fields` is optional. It names the wrong form fields. Only `400` and `409` use it.
+- `fields` is optional. It names the wrong form fields. Only `400`, `409`, `413` and `415` use it.
 
 | Status | When |
 |---|---|

@@ -49,7 +49,8 @@ func writeError(w http.ResponseWriter, status int, message string, fields map[st
 		log.Printf("internal server error: %s", message)
 		message = "Something went wrong."
 	}
-	if status != http.StatusBadRequest && status != http.StatusConflict {
+	if status != http.StatusBadRequest && status != http.StatusConflict &&
+		status != http.StatusRequestEntityTooLarge && status != http.StatusUnsupportedMediaType {
 		fields = nil
 	}
 

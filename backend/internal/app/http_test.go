@@ -129,12 +129,12 @@ func TestErrorsAndPagination(t *testing.T) {
 		}
 	})
 	t.Run("error_fields", func(t *testing.T) {
-		for _, status := range []int{400, 409, 401, 500} {
+		for _, status := range []int{400, 409, 413, 415, 401, 500} {
 			w := httptest.NewRecorder()
 			writeError(w, status, "secret", map[string]string{"email": "bad"})
 			m := checkError(t, w, status)
 			_, has := m["fields"]
-			if has != (status == 400 || status == 409) {
+			if has != (status == 400 || status == 409 || status == 413 || status == 415) {
 				t.Errorf("status %d fields=%v", status, has)
 			}
 			if status == 500 && strings.Contains(w.Body.String(), "secret") {
@@ -316,7 +316,11 @@ func TestFormsAndImages(t *testing.T) {
 			if ok {
 				t.Fatal("expected rejection")
 			}
-			checkError(t, w, tc.status)
+			m := checkError(t, w, tc.status)
+			var fields map[string]string
+			if err := json.Unmarshal(m["fields"], &fields); err != nil || fields["image"] == "" {
+				t.Fatalf("fields: %s", w.Body.String())
+			}
 		})
 	}
 	for _, kind := range []string{"jpg", "png", "gif"} {
