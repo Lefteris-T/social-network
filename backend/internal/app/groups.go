@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -97,19 +96,7 @@ func groupMembers(ctx context.Context, groupID int64, status string) ([]userSumm
 
 // groupPathID parses a positive canonical integer from a group route parameter.
 func groupPathID(w http.ResponseWriter, r *http.Request) (int64, bool) {
-	return pathLabelID(w, r, "id", "group")
-}
-
-// pathLabelID parses a route parameter and names it in the error message.
-func pathLabelID(w http.ResponseWriter, r *http.Request, name, label string) (int64, bool) {
-	value := r.PathValue(name)
-	id, err := strconv.ParseInt(value, 10, 64)
-	if err != nil || id <= 0 || strconv.FormatInt(id, 10) != value {
-		writeError(w, http.StatusBadRequest, "Invalid "+label+" id.",
-			map[string]string{name: "Must be a positive whole number."})
-		return 0, false
-	}
-	return id, true
+	return pathIntID(w, r, "id", "group")
 }
 
 // textLength returns the trimmed text and its character count.
@@ -417,7 +404,7 @@ func groupsRequest(w http.ResponseWriter, r *http.Request, accept bool) {
 	if !ok {
 		return
 	}
-	userID, ok := pathLabelID(w, r, "userId", "user")
+	userID, ok := pathIntID(w, r, "userId", "user")
 	if !ok {
 		return
 	}
@@ -624,7 +611,7 @@ func groupsEventsCreate(w http.ResponseWriter, r *http.Request) {
 
 // eventsRespond handles PUT /api/events/{id}/response with an upsert.
 func eventsRespond(w http.ResponseWriter, r *http.Request) {
-	eventID, ok := pathLabelID(w, r, "id", "event")
+	eventID, ok := pathIntID(w, r, "id", "event")
 	if !ok {
 		return
 	}

@@ -23,10 +23,15 @@ type userSummary struct {
 
 // pathID parses a positive canonical integer from a named route parameter.
 func pathID(w http.ResponseWriter, r *http.Request, name string) (int64, bool) {
+	return pathIntID(w, r, name, "user")
+}
+
+// pathIntID parses the route parameter and names the thing in the error it answers.
+func pathIntID(w http.ResponseWriter, r *http.Request, name, label string) (int64, bool) {
 	value := r.PathValue(name)
 	id, err := strconv.ParseInt(value, 10, 64)
 	if err != nil || id <= 0 || strconv.FormatInt(id, 10) != value {
-		writeError(w, http.StatusBadRequest, "Invalid user id.", map[string]string{name: "Must be a positive whole number."})
+		writeError(w, http.StatusBadRequest, "Invalid "+label+" id.", map[string]string{name: "Must be a positive whole number."})
 		return 0, false
 	}
 	return id, true
