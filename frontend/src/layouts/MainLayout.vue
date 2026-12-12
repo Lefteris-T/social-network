@@ -24,6 +24,18 @@
           @click="session.logout()"
         />
         <!-- #11 chat: badge -->
+        <q-btn
+          v-if="session.user"
+          flat
+          dense
+          icon="chat"
+          aria-label="Chat"
+          to="/chat"
+        >
+          <q-badge v-if="session.unreadChats > 0" color="negative" floating>
+            {{ session.unreadChats }}
+          </q-badge>
+        </q-btn>
         <!-- #12 notifications: bell -->
       </q-toolbar>
     </q-header>
@@ -97,14 +109,27 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
-import { api } from '@/api.js'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { api, wsOn } from '@/api.js'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { useSessionStore } from '@/stores/session.js'
 
 const leftDrawerOpen = ref(false)
 const session = useSessionStore()
 const people = ref([])
+
+let offs = []
+
+async function loadChatBadge () {
+  if (!session.user) {
+    session.unreadChats = 0
+    return
+  }
+  const res = await api.get('/api/chats')
+  if (res.ok) {
+    session.unreadChats = res.data.reduce((total, chat) => total + chat.unread, 0)
+  }
+}
 
 async function loadPeople () {
   if (!session.user) {
@@ -115,7 +140,23 @@ async function loadPeople () {
   people.value = res.ok ? res.data : []
 }
 
-watch(() => session.user, loadPeople, { immediate: true })
+watch(() => session.user, () => {
+  loadPeople()
+  loadChatBadge()
+}, { immediate: true })
+
+onMounted(() => {
+  offs = [
+    wsOn('chat.message', loadChatBadge),
+    wsOn('chat.read', loadChatBadge),
+    wsOn('socket.open', loadChatBadge),
+  ]
+})
+
+onUnmounted(() => {
+  offs.forEach((off) => off())
+  offs = []
+})
 
 function toggleLeftDrawer () {
   leftDrawerOpen.value = !leftDrawerOpen.value

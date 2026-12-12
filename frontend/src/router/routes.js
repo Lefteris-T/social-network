@@ -18,6 +18,7 @@ const routes = [
       { path: 'groups', component: () => import('@/pages/GroupsPage.vue') },
       { path: 'groups/:id', component: () => import('@/pages/GroupPage.vue') },
       // #11 chat
+      { path: 'chat', component: () => import('@/pages/ChatPage.vue') },
     ],
   },
 
