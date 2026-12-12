@@ -75,7 +75,7 @@
           <q-tabs v-model="tab" align="left" active-color="primary" indicator-color="primary">
             <q-tab name="events" label="Events" />
             <q-tab name="members" label="Members" />
-            <!-- #9 posts: tab -->
+            <q-tab name="posts" label="Posts" />
             <!-- #11 chat: tab -->
           </q-tabs>
           <q-separator />
@@ -95,7 +95,10 @@
                   <q-item-section>
                     <q-item-label class="text-subtitle1">{{ event.title }}</q-item-label>
                     <q-item-label v-if="event.description">{{ event.description }}</q-item-label>
-                    <q-item-label caption>{{ localTime(event.starts_at) }}</q-item-label>
+                    <q-item-label caption>
+                      {{ localTime(event.starts_at) }}
+                      <q-badge v-if="isPast(event.starts_at)" color="grey-7" class="q-ml-sm">Past</q-badge>
+                    </q-item-label>
                     <div class="text-caption q-mt-sm">
                       <span class="text-positive">{{ event.going_count }} going</span>
                       <span class="text-grey-6 q-mx-xs">·</span>
@@ -113,7 +116,6 @@
                   </q-item-section>
                 </q-item>
               </q-list>
-              <!-- #9 posts: panel -->
             </q-tab-panel>
 
             <q-tab-panel name="members">
@@ -214,6 +216,11 @@
                 </q-list>
               </template>
             </q-tab-panel>
+
+            <q-tab-panel name="posts">
+              <post-form :group-id="group.id" class="q-mb-md" @created="addPost" />
+              <post-list ref="postList" :url="`/api/groups/${group.id}/posts`" />
+            </q-tab-panel>
           </q-tab-panels>
         </q-card>
       </template>
@@ -289,6 +296,8 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { Dialog, Notify } from 'quasar'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api.js'
+import PostForm from '@/components/PostForm.vue'
+import PostList from '@/components/PostList.vue'
 import { useSessionStore } from '@/stores/session.js'
 
 const route = useRoute()
@@ -298,6 +307,7 @@ const session = useSessionStore()
 const group = ref(null)
 const events = ref([])
 const followers = ref([])
+const postList = ref(null)
 const loading = ref(false)
 const groupBusy = ref(false)
 const busyEvent = ref(0)
@@ -337,6 +347,15 @@ function initials (person) {
 function localTime (value) {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+}
+
+function isPast (value) {
+  const date = new Date(value)
+  return !Number.isNaN(date.getTime()) && date < new Date()
+}
+
+function addPost (post) {
+  postList.value?.add(post)
 }
 
 async function loadEvents (sequence) {
