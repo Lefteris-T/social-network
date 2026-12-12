@@ -152,6 +152,8 @@ function openSocket () {
 
   currentSocket.onopen = () => {
     reconnectAttempts = 0
+    // A local event, not a server message: pages reload what they missed.
+    dispatchLocal('socket.open', {})
   }
 
   currentSocket.onmessage = (event) => {
@@ -174,13 +176,7 @@ function openSocket () {
       showError(message)
     }
 
-    for (const fn of handlers.get(envelope.type) ?? []) {
-      try {
-        fn(data)
-      } catch (error) {
-        console.error(`WebSocket handler for ${envelope.type} failed`, error)
-      }
-    }
+    dispatchLocal(envelope.type, data)
   }
 
   currentSocket.onclose = (event) => {
@@ -201,6 +197,18 @@ function openSocket () {
     }
 
     scheduleReconnect()
+  }
+}
+
+// Run the browser listeners of one type. The server never sends socket.open;
+// openSocket emits it so pages can reload after a reconnect.
+function dispatchLocal (type, data) {
+  for (const fn of handlers.get(type) ?? []) {
+    try {
+      fn(data)
+    } catch (error) {
+      console.error(`WebSocket handler for ${type} failed`, error)
+    }
   }
 }
 
