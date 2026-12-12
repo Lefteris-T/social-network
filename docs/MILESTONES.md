@@ -999,7 +999,7 @@ Users send messages to each other in real time.
 
 ***
 
-##### `frontend/src/components/ChatBox.vue`, `frontend/src/pages/ChatPage.vue`, `frontend/src/router/routes.js`, `frontend/src/layouts/MainLayout.vue`, `frontend/src/pages/GroupPage.vue` (only the #11 spots)
+##### `frontend/src/api.js`, `frontend/src/components/ChatBox.vue`, `frontend/src/pages/ChatPage.vue`, `frontend/src/router/routes.js`, `frontend/src/layouts/MainLayout.vue`, `frontend/src/pages/GroupPage.vue` (only the #11 spots)
 - [ ] Take a `peerId` or a `groupId` prop in `ChatBox`, and load that history. Guides: [Vue 3](https://vuejs.org/guide/introduction.html), [Pinia](https://pinia.vuejs.org/core-concepts/).
 - [ ] Show the messages with [`QChatMessage`](https://quasar.dev/vue-components/chat). Your own go on the right. Optional template (private repo): [index.js](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/web/js/chat/index.js).
 - [ ] Load older messages on scroll up with [`QInfiniteScroll`](https://quasar.dev/vue-components/infinite-scroll) and `reverse`. Keep the scroll position.
@@ -1008,6 +1008,7 @@ Users send messages to each other in real time.
 - [ ] Add an emoji button: a [`QMenu`](https://quasar.dev/vue-components/menu) with a list of emojis. A click adds the emoji to the text.
 - [ ] Mark the chat read when it opens, and on each new message while open.
 - [ ] Remove every `wsOn` listener and timer in `onUnmounted`.
+- [ ] In `api.js`, emit a local `socket.open` event on each socket open. `ChatBox`, `ChatPage` and `MainLayout` load their data again on it.
 - [ ] List `GET /api/chats` on `ChatPage`, each with its unread count in a [`QBadge`](https://quasar.dev/vue-components/badge). A click opens its `ChatBox`.
 - [ ] Load the list again on `chat.message` and `chat.read`.
 - [ ] Add `/chat` under the `// #11 chat` spot, inside `MainLayout`.
@@ -1017,9 +1018,9 @@ Users send messages to each other in real time.
 
 ***
 
-##### Bonus, not required: edit, delete and "is typing…" (`backend/internal/app/chat.go`, `backend/internal/app/routes.go`, `frontend/src/components/ChatBox.vue`)
+##### Bonus, not required: edit, delete and "is typing…" (`backend/internal/app/chat.go`, `backend/internal/app/routes.go`, `frontend/src/components/ChatBox.vue`, `frontend/src/pages/ChatPage.vue`, `frontend/src/layouts/MainLayout.vue`)
 Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty in your PR.
-- [ ] Add `PUT` and `DELETE /api/messages/{id}` for the sender. Others get `403`, a missing message `404`.
+- [ ] Add `PUT` and `DELETE /api/messages/{id}` for the sender. Others in the chat get `403`. A missing message, or one you cannot see, gets `404`.
 - [ ] Save `edited_at` on edit. Send `chat.updated` or `chat.deleted` to everyone in the chat.
 - [ ] Add both routes under the `// #11 chat` spot.
 - [ ] Register `typing` with `wsHandle`. Ignore it when `canMessage` is false. Save nothing. Optional template (private repo): [typing.go](https://platform.zone01.gr/git/hmim/real-time-forum-typing-in-progress/src/branch/main/internal/typing/typing.go).
@@ -1028,6 +1029,7 @@ Skip this block if you want. Leave its boxes empty, and leave "Bonus done" empty
 - [ ] Send `active: false` 1.5 seconds after the last key. Use `debounce` from the same utils.
 - [ ] Add Edit and Delete to your own messages, in a `QMenu`. Ask "Are you sure?" with [`Dialog`](https://quasar.dev/quasar-plugins/dialog).
 - [ ] Show "edited". Change or remove a message on `chat.updated` and `chat.deleted`.
+- [ ] Load the chat badge and the chat list again on `chat.deleted`.
 - [ ] Show "<user> is typing…" under the messages. Hide it after 5 seconds. Optional template (private repo): [typing.css](https://platform.zone01.gr/git/hmim/real-time-forum-typing-in-progress/src/branch/main/web/css/typing.css).
 
 #### Done when
@@ -1069,6 +1071,11 @@ Users see their notifications on every page, apart from the chat messages.
 
 ***
 
+##### `backend/internal/app/groups.go` (only `groupsLeave`)
+- [ ] In the leave transaction, delete your `group_event` notifications of that group. The bell never opens a group you left.
+
+***
+
 ##### `frontend/src/layouts/MainLayout.vue` (only the #12 spot)
 - [ ] Add a bell with a [`QBadge`](https://quasar.dev/vue-components/badge) for the unread count to the [`QLayout`](https://quasar.dev/layout/layout) header. Guides: [Vue 3](https://vuejs.org/guide/introduction.html), [Pinia](https://pinia.vuejs.org/core-concepts/).
 - [ ] Keep the bell apart from the chat badge. Keep its count in `session.unreadNotifications`.
@@ -1094,6 +1101,7 @@ Users see their notifications on every page, apart from the chat messages.
 - [ ] As lefteris, click Request to join on "Vue study". As kostas, the bell shows it at once. Accept it there.
 - [ ] Log in as `helen@test.com` / `password123`. The bell shows the invitation to "Vue study". Accept it there.
 - [ ] As helen, create an event in "Go study". kostas and lefteris get a bell item at once. helen does not.
+- [ ] As lefteris, leave "Go study". The new event item of that group goes away from his bell.
 - [ ] Open kostas in two tabs. Open the bell in one. The count goes to 0 in both.
 - [ ] Send kostas a chat message. The chat badge goes up. The bell does not.
 - [ ] **#8 bonus, if done:** kostas sees "lefteris accepted your follow request" at once.

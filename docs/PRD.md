@@ -186,6 +186,8 @@ Every message is `{"type": "...", "data": {...}}`.
 
 `chat.read` goes only to the reader's own tabs. It clears the unread count in each one.
 
+`socket.open` is not a server message. `api.js` emits it in the browser on each socket open.
+
 ### 3.5 Who sees what
 
 The Go server checks every row. The Vue pages do not decide. All checks live in `rules.go`.
@@ -382,7 +384,7 @@ Decided:
 | Q14 | Which settings does the server read? | `PORT` (default 8080) and `DATA_DIR` (`data` with `go run .`, `/data` in Docker). |
 | Q15 | Is a new profile public or private? | The user chooses at register. `is_public` has no default. |
 | Q16 | GitHub and Google give no date of birth. How is an OAuth account made? | A new OAuth user fills the missing register fields, and a password, in a form first. Every required column stays `NOT NULL`. |
-| Q17 | How are the shared helpers tested? | The subject asks for no tests, so every test file is a bonus: `internal/db/sqlite/sqlite_test.go` (#2), `internal/app/http_test.go` (#3), `internal/app/rules_test.go` (#6), `internal/app/users_test.go` and `internal/app/follow_test.go` (#8). `go test ./...` passes. |
+| Q17 | How are the shared helpers tested? | The subject asks for no tests, so every test file is a bonus: `internal/db/sqlite/sqlite_test.go` (#2), `internal/app/http_test.go` (#3), `internal/app/rules_test.go` (#6), `internal/app/users_test.go` and `internal/app/follow_test.go` (#8), `internal/app/posts_test.go` (#9), `internal/app/groups_test.go` (#10) and `internal/app/chat_test.go` (#11). `go test ./...` passes. |
 | Q18 | How is a GitHub login linked to an account? | By the GitHub user `id`, saved in `users.github_id`. Never by the email ([GitHub best practices](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/best-practices-for-creating-an-oauth-app#use-the-durable-unique-id-to-store-the-user)). An email that already has an account is linked only after one login with its password. |
 
 Still open:
