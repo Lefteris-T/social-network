@@ -187,7 +187,7 @@
                     </q-item-section>
                     <q-item-section>
                       <q-item-label>
-                        <router-link :to="`/profile/${user.id}`" class="group-link">
+                        <router-link :to="`/profile/${user.id}`" class="group-link text-blue-5">
                           {{ user.first_name }} {{ user.last_name }}
                         </router-link>
                       </q-item-label>

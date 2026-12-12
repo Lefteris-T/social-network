@@ -276,10 +276,17 @@ func TestGroupsEvents(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &listed); err != nil {
 		t.Fatalf("decode updated events: %v: %s", err, w.Body.String())
 	}
+	found := false
 	for _, e := range listed {
-		if e.ID == eventID && (e.GoingCount != 0 || e.NotGoingCount != 1 || e.MyResponse != "not_going") {
-			t.Fatalf("updated counts: %#v", e)
+		if e.ID == eventID {
+			found = true
+			if e.GoingCount != 0 || e.NotGoingCount != 1 || e.MyResponse != "not_going" {
+				t.Fatalf("updated counts: %#v", e)
+			}
 		}
+	}
+	if !found {
+		t.Fatal("event not found in list")
 	}
 
 	checkError(t,
