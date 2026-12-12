@@ -214,6 +214,10 @@ func TestGroupsEvents(t *testing.T) {
 		t.Fatalf("starts_at %q: %v", events[0].StartsAt, err)
 	}
 	checkError(t, requestAs(t, http.MethodGet, "/api/groups/1/events", "", testUserID), http.StatusNotFound)
+	checkError(t,
+		requestAs(t, http.MethodPost, "/api/groups/1/events",
+			`{"title":"Not mine","description":"","starts_at":"2026-12-10T15:30:00Z"}`, testUserID),
+		http.StatusNotFound)
 
 	fields := checkError(t,
 		requestAs(t, http.MethodPost, "/api/groups/1/events", `{"title":"","description":"x"}`, 1),
