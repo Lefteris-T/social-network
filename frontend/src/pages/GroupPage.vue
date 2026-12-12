@@ -76,7 +76,7 @@
             <q-tab name="events" label="Events" />
             <q-tab name="members" label="Members" />
             <q-tab name="posts" label="Posts" />
-            <!-- #11 chat: tab -->
+            <q-tab name="chat" label="Chat" />
           </q-tabs>
           <q-separator />
 
@@ -221,6 +221,12 @@
               <post-form :group-id="group.id" class="q-mb-md" @created="addPost" />
               <post-list ref="postList" :url="`/api/groups/${group.id}/posts`" />
             </q-tab-panel>
+
+            <q-tab-panel name="chat">
+              <div class="group-chat-box">
+                <chat-box :group-id="group.id" />
+              </div>
+            </q-tab-panel>
           </q-tab-panels>
         </q-card>
       </template>
@@ -296,6 +302,7 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { Dialog, Notify } from 'quasar'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/api.js'
+import ChatBox from '@/components/ChatBox.vue'
 import PostForm from '@/components/PostForm.vue'
 import PostList from '@/components/PostList.vue'
 import { useSessionStore } from '@/stores/session.js'
@@ -538,5 +545,10 @@ async function leaveGroup () {
 .group-dialog {
   width: 100%;
   max-width: 560px;
+}
+
+.group-chat-box {
+  height: min(70vh, 640px);
+  min-height: 360px;
 }
 </style>
