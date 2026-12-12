@@ -86,6 +86,13 @@ func Routes() http.Handler {
 	mux.Handle("POST /api/groups/{id}/leave", requireLogin(http.HandlerFunc(groupsLeave)))
 
 	// #11 chat
+	mux.Handle("GET /api/chats", requireLogin(http.HandlerFunc(chatsList)))
+	mux.Handle("GET /api/chats/users/{id}/messages", requireLogin(http.HandlerFunc(chatPrivateMessages)))
+	mux.Handle("GET /api/chats/groups/{id}/messages", requireLogin(http.HandlerFunc(chatGroupMessages)))
+	mux.Handle("POST /api/chats/users/{id}/read", requireLogin(http.HandlerFunc(chatPrivateRead)))
+	mux.Handle("POST /api/chats/groups/{id}/read", requireLogin(http.HandlerFunc(chatGroupRead)))
+	mux.Handle("PUT /api/messages/{id}", requireLogin(http.HandlerFunc(chatMessageUpdate)))
+	mux.Handle("DELETE /api/messages/{id}", requireLogin(http.HandlerFunc(chatMessageDelete)))
 
 	// #12 notifications
 
