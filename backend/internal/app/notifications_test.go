@@ -9,7 +9,7 @@ import (
 )
 
 func TestNotificationsList(t *testing.T) {
-	setupApp(t)
+	d := setupApp(t)
 
 	w := requestAs(t, http.MethodGet, "/api/notifications", "", 3)
 	if w.Code != http.StatusOK {
@@ -44,6 +44,23 @@ func TestNotificationsList(t *testing.T) {
 	}
 
 	checkError(t, requestAs(t, http.MethodGet, "/api/notifications?before=bad", "", 3), http.StatusBadRequest)
+
+	// The badge count covers every unread row, not only the first page.
+	if _, err := d.Exec(`
+		WITH RECURSIVE counter(n) AS (
+			SELECT 1 UNION ALL SELECT n + 1 FROM counter WHERE n < 23
+		)
+		INSERT INTO notifications (user_id, type, from_user_id, ref_id)
+		SELECT 3, 'follow_accepted', 1, 0 FROM counter`); err != nil {
+		t.Fatal(err)
+	}
+	w = requestAs(t, http.MethodGet, "/api/notifications", "", 3)
+	if err := json.Unmarshal(w.Body.Bytes(), &items); err != nil {
+		t.Fatalf("decode full first page: %v: %s", err, w.Body.String())
+	}
+	if len(items) != 20 || items[0].UnreadCount != 25 {
+		t.Fatalf("first page=%d unread=%d, want 20 and 25", len(items), items[0].UnreadCount)
+	}
 }
 
 func TestNotificationsRead(t *testing.T) {
@@ -79,6 +96,12 @@ func TestNotificationsRead(t *testing.T) {
 				t.Fatalf("tab %d did not receive notifications.read", tabIndex)
 			}
 		}
+	}
+	response := decodeObject(t,
+		requestAs(t, http.MethodPost, "/api/notifications/read", "", testUserID),
+		http.StatusOK)
+	if response["status"] != "read" {
+		t.Fatalf("empty read response: %#v", response)
 	}
 
 	var unread int

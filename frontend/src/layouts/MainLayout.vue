@@ -265,7 +265,7 @@ async function loadNotifications (append = false) {
     : res.data
   hasMoreNotifications.value = res.data.length === 20
   if (!append) {
-    session.unreadNotifications = res.data.filter((item) => !item.read).length
+    session.unreadNotifications = res.data[0]?.unread_count || 0
   }
 }
 

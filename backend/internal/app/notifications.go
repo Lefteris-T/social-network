@@ -13,14 +13,15 @@ type notificationReference struct {
 
 // notificationItem contains everything the bell needs to render one row.
 type notificationItem struct {
-	ID        int64                  `json:"id"`
-	Type      string                 `json:"type"`
-	Sender    userSummary            `json:"sender"`
-	RefID     int64                  `json:"ref_id"`
-	Group     *notificationReference `json:"group"`
-	Event     *notificationReference `json:"event"`
-	Read      bool                   `json:"read"`
-	CreatedAt string                 `json:"created_at"`
+	ID          int64                  `json:"id"`
+	Type        string                 `json:"type"`
+	Sender      userSummary            `json:"sender"`
+	RefID       int64                  `json:"ref_id"`
+	Group       *notificationReference `json:"group"`
+	Event       *notificationReference `json:"event"`
+	Read        bool                   `json:"read"`
+	UnreadCount int64                  `json:"unread_count"`
+	CreatedAt   string                 `json:"created_at"`
 }
 
 // notificationsList handles GET /api/notifications, newest first.
@@ -36,6 +37,7 @@ func notificationsList(w http.ResponseWriter, r *http.Request) {
 			n.ref_id,
 			COALESCE(g.id, eg.id), COALESCE(g.title, eg.title),
 			e.id, e.title, n.read,
+			SUM(CASE WHEN n.read = 0 THEN 1 ELSE 0 END) OVER (),
 			strftime('%Y-%m-%dT%H:%M:%SZ', n.created_at)
 		FROM notifications n
 		JOIN users u ON u.id = n.from_user_id
@@ -67,7 +69,7 @@ func notificationsList(w http.ResponseWriter, r *http.Request) {
 			&item.Sender.ID, &item.Sender.FirstName, &item.Sender.LastName,
 			&item.Sender.Nickname, &item.Sender.Avatar, &item.RefID,
 			&groupID, &groupTitle, &eventID, &eventTitle,
-			&item.Read, &item.CreatedAt); err != nil {
+			&item.Read, &item.UnreadCount, &item.CreatedAt); err != nil {
 			dbErrorOperation(w, err, "scan notification")
 			return
 		}
