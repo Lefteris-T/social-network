@@ -773,6 +773,14 @@ func groupsLeave(w http.ResponseWriter, r *http.Request) {
 		dbErrorOperation(w, err, "delete group event responses")
 		return
 	}
+	if _, err := tx.ExecContext(r.Context(), `
+		DELETE FROM notifications
+		WHERE user_id = ? AND type = 'group_event'
+		AND ref_id IN (SELECT id FROM events WHERE group_id = ?)`,
+		me, groupID); err != nil {
+		dbErrorOperation(w, err, "delete group event notifications")
+		return
+	}
 	if err := tx.Commit(); err != nil {
 		dbErrorOperation(w, err, "commit group leave")
 		return

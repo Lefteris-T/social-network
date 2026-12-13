@@ -327,6 +327,11 @@ func TestGroupsLeaveAndDelete(t *testing.T) {
 	if err := d.QueryRow(`SELECT COUNT(*) FROM event_responses WHERE event_id = 1 AND user_id = 3`).Scan(&count); err != nil || count != 0 {
 		t.Fatalf("event response remains: count=%d err=%v", count, err)
 	}
+	if err := d.QueryRow(`SELECT COUNT(*) FROM notifications
+		WHERE user_id = 3 AND type = 'group_event'
+		AND ref_id IN (SELECT id FROM events WHERE group_id = 1)`).Scan(&count); err != nil || count != 0 {
+		t.Fatalf("group event notification remains: count=%d err=%v", count, err)
+	}
 	for query, want := range map[string]int{
 		"SELECT COUNT(*) FROM posts WHERE id = 4":          1,
 		"SELECT COUNT(*) FROM comments WHERE post_id = 4":  1,
