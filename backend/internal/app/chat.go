@@ -8,8 +8,6 @@ import (
 	"log"
 	"net/http"
 	"sort"
-	"strings"
-	"unicode/utf8"
 )
 
 // chat.go: private and group chat, the chat list and the unread counts (#11).
@@ -124,8 +122,8 @@ func chatSend(userID int64, data json.RawMessage) error {
 		return errors.New("Invalid message.")
 	}
 
-	content := strings.TrimSpace(in.Content)
-	if length := utf8.RuneCountInString(content); length < 1 || length > maxChatBody {
+	content, length := textLength(in.Content)
+	if length < 1 || length > maxChatBody {
 		return errors.New("Write 1 to 2000 characters.")
 	}
 	if (in.To > 0) == (in.GroupID > 0) {
@@ -489,8 +487,8 @@ func chatMessageUpdate(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &in) {
 		return
 	}
-	content := strings.TrimSpace(in.Content)
-	if length := utf8.RuneCountInString(content); length < 1 || length > maxChatBody {
+	content, length := textLength(in.Content)
+	if length < 1 || length > maxChatBody {
 		writeError(w, http.StatusBadRequest, "Check the form.",
 			map[string]string{"content": "Use 1 to 2000 characters."})
 		return
@@ -506,7 +504,7 @@ func chatMessageUpdate(w http.ResponseWriter, r *http.Request) {
 		dbErrorOperation(w, err, "load message for edit")
 		return
 	}
-	if message.GroupID != nil && !isMember(me, *message.GroupID) {
+	if !chatVisibleTo(message, me) {
 		writeError(w, http.StatusNotFound, "Message not found.", nil)
 		return
 	}
@@ -534,6 +532,16 @@ func chatMessageUpdate(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, updated)
 }
 
+// chatVisibleTo reports whether a user can see a message: the sender or the
+// recipient of a private message, or a member of the group chat.
+func chatVisibleTo(message chatMessage, userID int64) bool {
+	if message.GroupID != nil {
+		return isMember(userID, *message.GroupID)
+	}
+	return message.Sender.ID == userID ||
+		(message.RecipientID != nil && *message.RecipientID == userID)
+}
+
 // chatMessageDelete handles DELETE /api/messages/{id} for the sender (bonus).
 func chatMessageDelete(w http.ResponseWriter, r *http.Request) {
 	messageID, ok := pathIntID(w, r, "id", "message")
@@ -550,7 +558,7 @@ func chatMessageDelete(w http.ResponseWriter, r *http.Request) {
 		dbErrorOperation(w, err, "load message for delete")
 		return
 	}
-	if message.GroupID != nil && !isMember(me, *message.GroupID) {
+	if !chatVisibleTo(message, me) {
 		writeError(w, http.StatusNotFound, "Message not found.", nil)
 		return
 	}

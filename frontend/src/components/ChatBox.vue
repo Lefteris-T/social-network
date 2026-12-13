@@ -172,7 +172,7 @@ function deletedBelongsHere (message) {
     return Number(message.group_id) === Number(props.groupId)
   }
   const recipient = Number(message.recipient_id)
-  const sender = Number(message.sender_id)
+  const sender = Number(message.sender_id ?? message.sender?.id)
   return (sender === Number(props.peerId) && recipient === myID.value) ||
     (sender === myID.value && recipient === Number(props.peerId))
 }
@@ -313,6 +313,10 @@ async function send () {
     return
   }
   draft.value = ''
+  if (isPrivate.value) {
+    typingStopped.cancel()
+    typingOff()
+  }
 }
 
 function addEmoji (emoji) {

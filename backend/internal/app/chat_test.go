@@ -260,6 +260,9 @@ func TestChatMessageBonus(t *testing.T) {
 	}
 	path := "/api/messages/" + strconv.FormatInt(messageID, 10)
 
+	// A stranger gets 404, so the status does not reveal that the message exists.
+	checkError(t, requestAs(t, http.MethodPut, path, `{"content":"hacked"}`, testUserID), http.StatusNotFound)
+	checkError(t, requestAs(t, http.MethodDelete, path, "", testUserID), http.StatusNotFound)
 	checkError(t, requestAs(t, http.MethodPut, path, `{"content":"hacked"}`, 2), http.StatusForbidden)
 	checkError(t, requestAs(t, http.MethodPut, path, `{"content":"  "}`, 1), http.StatusBadRequest)
 	checkError(t, requestAs(t, http.MethodPut, "/api/messages/999999", `{"content":"x"}`, 1), http.StatusNotFound)

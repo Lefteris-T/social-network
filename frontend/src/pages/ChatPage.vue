@@ -112,6 +112,7 @@ onMounted(() => {
   loadChats()
   offs = [
     wsOn('chat.message', loadChats),
+    wsOn('chat.deleted', loadChats),
     wsOn('chat.read', loadChats),
     wsOn('socket.open', loadChats),
   ]

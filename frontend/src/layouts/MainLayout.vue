@@ -148,6 +148,7 @@ watch(() => session.user, () => {
 onMounted(() => {
   offs = [
     wsOn('chat.message', loadChatBadge),
+    wsOn('chat.deleted', loadChatBadge),
     wsOn('chat.read', loadChatBadge),
     wsOn('socket.open', loadChatBadge),
   ]
