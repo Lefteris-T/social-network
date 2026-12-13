@@ -267,7 +267,7 @@ Length counts **characters**, not bytes. An emoji is one character. The one exce
 | Notify yourself | Never | #12 |
 | Follow, unfollow, follow again | At most one open notification for the same pair | #12 |
 | The thing behind a notification was deleted (request, group, event) | The item is deleted too. The bell never shows a dead link. | #12 |
-| A user leaves a group | Their `group_event` items of that group are deleted | #12 |
+| A user leaves a group | Their `group_event` items of that group are deleted. The bell count updates at once (`notifications.changed`). | #12 |
 | ★ Accept or decline from the bell | Works, then the item changes or goes away | #12 |
 | Accept from the bell twice, or from two tabs | The second one gets `404`. The page shows a short message. | #12 |
 | ★ Mark all as read | The badge goes to 0 in every tab | #12 |

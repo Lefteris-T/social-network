@@ -176,6 +176,7 @@ Every message is `{"type": "...", "data": {...}}`.
 | `error` | server → browser | `message` | #6 |
 | `notification.new` | server → browser | the new notification | #6 |
 | `notifications.read` | server → browser | none: every notification of the user is read | #12 |
+| `notifications.changed` | server → browser | none: some notifications of the user were deleted. The bell loads again. | #12 |
 | `chat.send` | browser → server | `to` or `group_id`, `content` | #11 |
 | `chat.message` | server → browser | the saved message | #11 |
 | `chat.updated` | server → browser | the message after an edit (bonus) | #11 |
@@ -329,14 +330,14 @@ Full file tree: [`plan.md`](resources/plan.md).
 
 ## 8. Milestones
 
-14 issues in 4 milestones. About 37.5 person-days. About 15.5 working days along the longest chain.
+15 issues in 4 milestones. About 38.5 person-days. About 15.5 working days along the longest chain.
 
 | # | Milestone | Issues | Done when | Person-days |
 |---|---|---|---|---|
 | M1 | Base | #1–#4 | The two containers run on a lab PC. Every table exists. The empty Quasar shell loads. | 6.5 |
 | M2 | Accounts and data | #5–#7 | Register and login work, also with GitHub or Google. Demo data loads. The hub and the rules exist. | 6.5 |
 | M3 | Social network | #8–#12 | Every feature of the subject works, with edit and delete. | 21 |
-| M4 | Release | #13–#14 | The audit passes on a lab PC. Version v1.0.0 is on Gitea. | 3.5 |
+| M4 | Release | #13–#15 | The audit passes on a lab PC. Version v1.0.0 is on Gitea. | 4.5 |
 
 How we work:
 

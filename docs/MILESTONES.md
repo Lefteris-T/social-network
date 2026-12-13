@@ -1,10 +1,10 @@
 # Milestones and issues — social-network
 
-The 4 milestones and the 14 issues, in build order. `scripts/gitea-setup.sh` reads this file and creates them on Gitea.
+The 4 milestones and the 15 issues, in build order. `scripts/gitea-setup.sh` reads this file and creates them on Gitea.
 
 > **In short**
 >
-> - **14 issues in 4 milestones.** About 37.5 person-days. About 15.5 working days along the longest chain.
+> - **15 issues in 4 milestones.** About 38.5 person-days. About 15.5 working days along the longest chain.
 > - **Take the open issue with the lowest number whose Needs are in `dev`.**
 > - **One issue is Go and Vue together.** One branch per issue: `<username>/<n>`. Open a pull request to `dev`.
 > - **Only `hmim` reviews and merges.** Merges are fast-forward only.
@@ -34,7 +34,7 @@ Days count working days from the start, along the longest chain: #1 → #3 → #
 | M1 Base | #1–#4 | The two containers run on a lab PC. Every table exists. The empty Quasar shell loads. | 6.5 | 3.5 |
 | M2 Accounts and data | #5–#7 | Register and login work, also with GitHub or Google. Demo data loads. The hub and the rules exist. | 6.5 | 6.5 |
 | M3 Social network | #8–#12 | Every feature of the subject works, with edit and delete. | 21 | 13.5 |
-| M4 Release | #13–#14 | The audit passes on a lab PC. Version v1.0.0 is on Gitea. | 3.5 | 15.5 |
+| M4 Release | #13–#15 | The audit passes on a lab PC. Version v1.0.0 is on Gitea. | 4.5 | 15.5 |
 
 ## Labels
 
@@ -1073,6 +1073,12 @@ Users see their notifications on every page, apart from the chat messages.
 
 ##### `backend/internal/app/groups.go` (only `groupsLeave`)
 - [ ] In the leave transaction, delete your `group_event` notifications of that group. The bell never opens a group you left.
+- [ ] After the commit, send `notifications.changed` to every tab of the user, with `wsSendUser`. The bell count updates at once.
+
+***
+
+##### `backend/internal/app/ws.go` (only `notifyRemove`)
+- [ ] When `notifyRemove` deletes a row, send `notifications.changed` to every tab of that user. See [PRD 3.4](PRD.md#34-websocket).
 
 ***
 
@@ -1091,7 +1097,7 @@ Users see their notifications on every page, apart from the chat messages.
 - [ ] Load the list again on a `404` too. `api.js` already shows the message with [`Notify`](https://quasar.dev/quasar-plugins/notify).
 - [ ] Add a "Load more" button at the end. It loads the next 20.
 - [ ] Call `POST /api/notifications/read` when the menu opens.
-- [ ] Load the list again on `notification.new`. Set the count to 0 on `notifications.read`.
+- [ ] Load the list again on `notification.new` and `notifications.changed`. Set the count to 0 on `notifications.read`.
 
 #### Done when
 - [ ] Log in as `lefteris@test.com` / `password123`. The bell shows 2: a follow request from kostas, and a new event.
@@ -1101,7 +1107,7 @@ Users see their notifications on every page, apart from the chat messages.
 - [ ] As lefteris, click Request to join on "Vue study". As kostas, the bell shows it at once. Accept it there.
 - [ ] Log in as `helen@test.com` / `password123`. The bell shows the invitation to "Vue study". Accept it there.
 - [ ] As helen, create an event in "Go study". kostas and lefteris get a bell item at once. helen does not.
-- [ ] As lefteris, leave "Go study". The new event item of that group goes away from his bell.
+- [ ] As lefteris, leave "Go study". The new event item of that group goes away from his bell, and the count goes down at once.
 - [ ] Open kostas in two tabs. Open the bell in one. The count goes to 0 in both.
 - [ ] Send kostas a chat message. The chat badge goes up. The bell does not.
 - [ ] **#8 bonus, if done:** kostas sees "lefteris accepted your follow request" at once.
@@ -1116,10 +1122,11 @@ The audit passes on a lab PC. Version v1.0.0 is on Gitea.
 |---|---|---|---|---|---|
 | 13 | Release | `release` | `docs` | #1–#12 | 2 |
 | 14 | Security check | `security` | `backend` · `frontend` · `bonus` | #7, #8 | 1.5 |
+| 15 | Group accepted notifications | `group-accepted` | `backend` · `frontend` · `bonus` | #12 | 1 |
 
-3.5 person-days. M4 ends about day 15.5. #14 is a bonus: #13 does not wait for it.
+4.5 person-days. M4 ends about day 15.5. #14 and #15 are bonus: #13 does not wait for them.
 
-Audit parts: every question, again, on a lab PC. #14 is no audit part: it is our own extra.
+Audit parts: every question, again, on a lab PC. #14 is no audit part: it is our own extra. #15 adds to the audit bonus question on other notifications.
 
 ### #13 — [release] Release
 
@@ -1154,7 +1161,7 @@ The whole audit passes on a lab PC, and version v1.0.0 is on Gitea.
 
 ##### `docs/boards/audit-board.html`, `docs/boards/xtras-board.html`
 - [ ] Make each board one standalone HTML file, with its CSS and JavaScript inside. Load nothing from the network.
-- [ ] Write the instructions in Greek. Follow the board rules in the #13 row of [plan.md → Τα 14 issues](resources/plan.md#τα-14-issues).
+- [ ] Write the instructions in Greek. Follow the board rules in the #13 row of [plan.md → Τα 15 issues](resources/plan.md#τα-15-issues).
 - [ ] Copy every question of [audit.md](resources/audit.md) into the Audit Board, in English, word for word.
 - [ ] Add every requirement of [intra.md](resources/intra.md) that no question covers.
 - [ ] Put our extras in the Xtras Board: edit and delete, leaving a group, unread counts and errors.
@@ -1296,3 +1303,55 @@ Start from a clean seed: `docker compose down -v`, then `./scripts/docker.sh`.
 - [OWASP ASVS 4.0.3, V3 Session management](https://github.com/OWASP/ASVS/blob/v4.0.3/4.0/en/0x12-V3-Session-management.md): V3.3.3 asks to offer an end to the other sessions after a password change. We always end them.
 - [Caddy `reverse_proxy`](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy): Caddy passes the `Host` header on unchanged and sets `X-Forwarded-For`. The origin check and the login limit rely on this.
 - OWASP cheat sheets: [Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), [Logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html), [Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [WebSocket Security](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
+
+### #15 — [release] Group accepted notifications
+
+Users learn when their group invitation or join request is accepted, like `follow_accepted` of #8.
+- The members who invited you see "<name> accepted your invitation to <group>".
+- The user who asked to join sees "<name> accepted your request to join <group>".
+- A click opens the group. A decline sends nothing, as with follow requests.
+- **Bonus, not required.** #13 does not wait for it. It adds to the audit bonus question "+Is there other notification apart from the ones explicit on the subject?".
+
+#### To do
+- [ ] Set yourself as assignee.
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/15`
+- [ ] Commit each new file on its own, e.g. `feat(notifications): add 000008_group_accepted_notifications`. Shared files go in the commit they connect to. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+
+***
+
+##### `backend/internal/db/migrations/sqlite/000008_group_accepted_notifications.up.sql`, `.down.sql`
+- [ ] Add `group_invite_accepted` and `group_request_accepted` to the `CHECK` on `notifications.type`.
+- [ ] SQLite cannot change a `CHECK`. Create a new table, copy the rows, drop the old table, and rename the new one. See [SQLite ALTER TABLE, "Making Other Kinds Of Table Schema Changes"](https://www.sqlite.org/lang_altertable.html#otheralter).
+- [ ] Keep every column, default and foreign key of `000002` as it is.
+- [ ] In the down file, delete the rows of the two new types first. Then build the old table again.
+
+***
+
+##### `backend/internal/app/groups.go` (only `groupsInvitation`, `groupsRequest`, `groupsDelete` and `groupsLeave`)
+- [ ] In `groupsInvitation`, on accept: read the senders of your `group_invite` items of that group, before `notifyRemove`. Any member can invite, so there can be more than one.
+- [ ] Call `notify(<sender>, "group_invite_accepted", me, groupID)` for each sender.
+- [ ] In `groupsRequest`, on accept: call `notify(userID, "group_request_accepted", me, groupID)`.
+- [ ] In `groupsDelete`, delete the items of the two new types of that group too.
+- [ ] In `groupsLeave`, delete your items of the two new types of that group too. The bell never opens a group you left.
+
+***
+
+##### `backend/internal/app/notifications.go`
+- [ ] Join the group for the two new types too, as for `group_invite` and `group_request`.
+
+***
+
+##### `frontend/src/layouts/MainLayout.vue` (only the bell)
+- [ ] Write one line per new type. A click opens the group.
+  - `group_invite_accepted`: "<name> accepted your invitation to <group>".
+  - `group_request_accepted`: "<name> accepted your request to join <group>".
+
+#### Done when
+Start from a clean seed: `docker compose down -v`, then `./scripts/docker.sh`.
+- [ ] Run `docker exec backend sqlite3 /data/social-network.db "SELECT version, dirty FROM schema_migrations;"`. You see `8|0`.
+- [ ] Log in as `kostas@test.com` / `password123`. In a second browser, log in as `helen@test.com` / `password123`.
+- [ ] As helen, accept the invitation to "Vue study" in the bell. kostas sees "helen accepted your invitation to Vue study" at once. A click opens the group.
+- [ ] In a third browser, log in as `lefteris@test.com` / `password123`. Click Request to join on "Vue study". As kostas, accept it. lefteris sees "kostas accepted your request to join Vue study" at once.
+- [ ] As lefteris, leave "Vue study". His accepted item goes away from his bell at once.
+- [ ] As kostas, delete "Vue study". His accepted item goes away from his bell.
+- [ ] In `backend/`, `go test ./...` passes.
