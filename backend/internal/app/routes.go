@@ -95,6 +95,8 @@ func Routes() http.Handler {
 	mux.Handle("DELETE /api/messages/{id}", requireLogin(http.HandlerFunc(chatMessageDelete)))
 
 	// #12 notifications
+	mux.Handle("GET /api/notifications", requireLogin(http.HandlerFunc(notificationsList)))
+	mux.Handle("POST /api/notifications/read", requireLogin(http.HandlerFunc(notificationsRead)))
 
 	mux.HandleFunc("/api/", notFound(mux))
 
