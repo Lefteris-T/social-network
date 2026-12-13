@@ -316,9 +316,27 @@ func TestGroupsLeaveAndDelete(t *testing.T) {
 	if _, err := d.Exec(`INSERT INTO event_responses (event_id, user_id, response) VALUES (1, 3, 'going')`); err != nil {
 		t.Fatal(err)
 	}
+	tab := &wsClient{userID: 3, send: make(chan []byte, 1), done: make(chan struct{})}
+	wsMu.Lock()
+	wsClients[3] = map[*wsClient]bool{tab: true}
+	wsMu.Unlock()
+	t.Cleanup(func() {
+		wsMu.Lock()
+		delete(wsClients, 3)
+		wsMu.Unlock()
+	})
 	left := decodeObject(t, requestAs(t, http.MethodPost, "/api/groups/1/leave", "", 3), http.StatusOK)
 	if left["status"] != "left" {
 		t.Fatalf("leave response: %#v", left)
+	}
+	select {
+	case raw := <-tab.send:
+		var message wsMessage
+		if err := json.Unmarshal(raw, &message); err != nil || message.Type != "notifications.changed" {
+			t.Fatalf("leave message: err=%v raw=%s", err, raw)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("leave sent no notifications.changed")
 	}
 	var count int
 	if err := d.QueryRow(`SELECT COUNT(*) FROM group_members WHERE group_id = 1 AND user_id = 3`).Scan(&count); err != nil || count != 0 {

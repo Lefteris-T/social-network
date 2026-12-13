@@ -386,12 +386,17 @@ func notifySave(userID int64, typ string, fromID, refID int64) (notification, er
 // notifyRemove deletes the matching notifications of userID, e.g. when a
 // request is accepted, declined or cancelled. A fromID of 0 matches every sender.
 func notifyRemove(userID int64, typ string, fromID, refID int64) {
-	_, err := db.Exec(`
+	res, err := db.Exec(`
 		DELETE FROM notifications
 		WHERE user_id = ? AND type = ? AND ref_id = ?
 		AND (? = 0 OR from_user_id = ?)`,
 		userID, typ, refID, fromID, fromID)
 	if err != nil {
 		log.Printf("notifyRemove %s of user %d: %v", typ, userID, err)
+		return
+	}
+	// Each tab of the user loads the bell again.
+	if n, _ := res.RowsAffected(); n > 0 {
+		wsSendUser(userID, "notifications.changed", nil)
 	}
 }

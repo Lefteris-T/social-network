@@ -353,6 +353,7 @@ onMounted(() => {
     wsOn('chat.deleted', loadChatBadge),
     wsOn('chat.read', loadChatBadge),
     wsOn('notification.new', () => loadNotifications()),
+    wsOn('notifications.changed', () => loadNotifications()),
     wsOn('notifications.read', () => {
       session.unreadNotifications = 0
       notifications.value = notifications.value.map((item) => ({ ...item, read: true }))

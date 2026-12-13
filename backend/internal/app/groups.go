@@ -773,17 +773,22 @@ func groupsLeave(w http.ResponseWriter, r *http.Request) {
 		dbErrorOperation(w, err, "delete group event responses")
 		return
 	}
-	if _, err := tx.ExecContext(r.Context(), `
+	removed, err := tx.ExecContext(r.Context(), `
 		DELETE FROM notifications
 		WHERE user_id = ? AND type = 'group_event'
 		AND ref_id IN (SELECT id FROM events WHERE group_id = ?)`,
-		me, groupID); err != nil {
+		me, groupID)
+	if err != nil {
 		dbErrorOperation(w, err, "delete group event notifications")
 		return
 	}
 	if err := tx.Commit(); err != nil {
 		dbErrorOperation(w, err, "commit group leave")
 		return
+	}
+	// Each tab of the user loads the bell again.
+	if n, _ := removed.RowsAffected(); n > 0 {
+		wsSendUser(me, "notifications.changed", nil)
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "left"})
 }
