@@ -57,7 +57,7 @@ The auditor is a real user. Most requirements below are things the auditor check
 | Stop | `docker compose down`. Add `-v` to delete the database. |
 | Dev, no Docker | `cd backend && go run .` and `cd frontend && npm install && npm run dev`. Open http://localhost:5173. |
 | Database | `/data/social-network.db` in a named volume. Images in `/data/uploads`. |
-| Settings | `PORT` (default 8080) and `DATA_DIR`. `DATA_DIR` is `data` with `go run .`, and `/data` in Docker. |
+| Settings | `PORT` (default 8080) and `DATA_DIR`. `DATA_DIR` is `data` with `go run .`, and `/data` in Docker. `APP_ORIGINS`: the origins of the desktop app, a comma list, default `app://social-network` (#16). |
 | Demo users | `helen@test.com`, `kostas@test.com`, `lefteris@test.com`. Password `password123`. |
 | Secrets | In `.env` for the OAuth login. Copy `.env.example`. Never commit `.env`. |
 | Checks | `gofmt -l .`, `go vet ./...` and `go test ./...` |
@@ -68,6 +68,8 @@ Only the Caddy container opens a port (3000). The Go server and the database sta
 
 All routes start with `/api` and use JSON. Image forms use `multipart/form-data`.
 Every route except register, login, health and the OAuth routes needs a login. If not, the answer is `401`.
+The login is the cookie `sn_session`. The desktop app sends the same token as `Authorization: Bearer <token>` (#16).
+A request with an `Origin` outside the same host and outside `APP_ORIGINS` gets `403` (#16).
 Errors have a correct status code and a JSON body. See 3.3.
 Long lists load in pages: `?before=<id>&limit=<n>`. The feed loads 20 posts at a time. Chat history loads 10 messages at a time.
 
@@ -113,6 +115,7 @@ Long lists load in pages: `?before=<id>&limit=<n>`. The feed loads 20 posts at a
 | PUT, DELETE | `/api/messages/{id}` | Edit or delete my message, private or group (bonus) | #11 |
 | GET | `/api/notifications` | My notifications | #12 |
 | POST | `/api/notifications/read` | Mark them as read | #12 |
+| OPTIONS | every `/api` path | CORS preflight of the desktop app. `204` for an origin in `APP_ORIGINS`, else `403`. | #16 |
 
 Each issue makes its own endpoints final. The review checks them.
 
@@ -140,8 +143,8 @@ Every error is JSON:
 | Status | When |
 |---|---|
 | `400` | Bad input. `fields` says which. A wrong current password on a password change is also `400`, on the field `current_password`. |
-| `401` | Not logged in. Also a wrong email or password at login, with one message for both. |
-| `403` | You can see it, but it is not yours. |
+| `401` | Not logged in. Also a wrong or expired Bearer token. Also a wrong email or password at login, with one message for both. |
+| `403` | You can see it, but it is not yours. Also an `Origin` outside the same host and outside `APP_ORIGINS` (#16). |
 | `404` | It does not exist, or you cannot see it. Also an unknown `/api` path. |
 | `405` | Wrong method for this path. |
 | `409` | It already exists, such as an email in use. |
@@ -169,6 +172,7 @@ In the browser (`frontend/src/api.js`, #4):
 ### 3.4 WebSocket
 
 One connection per browser tab, at `/ws`. The server checks the login when the tab connects.
+It also checks the origin: the same host, or an origin in `APP_ORIGINS` (#16).
 Every message is `{"type": "...", "data": {...}}`.
 
 | Type | Direction | Data | Issue |
@@ -184,8 +188,13 @@ Every message is `{"type": "...", "data": {...}}`.
 | `chat.read` | server → browser | the chat that was read: `peer_id` or `group_id` | #11 |
 | `typing` | browser → server | `to`, `active` | #11 |
 | `typing` | server → browser | `from`, `nickname`, `active` | #11 |
+| `presence.list` | server → app | `user_ids`: the online users with `canMessage` | #17 |
+| `presence.online` | server → app | `user_id`: the first tab of that user opened | #17 |
+| `presence.offline` | server → app | `user_id`: the last tab of that user closed | #17 |
 
 `chat.read` goes only to the reader's own tabs. It clears the unread count in each one.
+
+The presence events go only to users with `canMessage`: an accepted follow, either way. A new tab gets `presence.list`. Both users get it again when a follow is accepted or removed. The website ignores the presence events. The desktop app uses them.
 
 `socket.open` is not a server message. `api.js` emits it in the browser on each socket open.
 
@@ -314,7 +323,8 @@ flowchart LR
 Why this shape:
 
 - The subject asks for two containers.
-- One address means cookies and WebSockets work without CORS code.
+- One address means cookies and WebSockets work without CORS code for the website.
+- Only the desktop app needs CORS, for the origins in `APP_ORIGINS` (#16).
 - Caddy forwards WebSockets with no extra setup.
 
 | Part | Where | Notes |

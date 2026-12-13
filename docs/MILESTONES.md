@@ -1,10 +1,11 @@
 # Milestones and issues — social-network
 
-The 4 milestones and the 15 issues, in build order. `scripts/gitea-setup.sh` reads this file and creates them on Gitea.
+The 5 milestones and the 17 issues, in build order. `scripts/gitea-setup.sh` reads this file and creates them on Gitea.
 
 > **In short**
 >
-> - **15 issues in 4 milestones.** About 38.5 person-days. About 15.5 working days along the longest chain.
+> - **17 issues in 5 milestones.** About 41 person-days. About 15.5 working days along the longest chain, to the audit.
+> - **M5 Desktop support is not part of the audit.** It serves the desktop app.
 > - **Take the open issue with the lowest number whose Needs are in `dev`.**
 > - **One issue is Go and Vue together.** One branch per issue: `<username>/<n>`. Open a pull request to `dev`.
 > - **Only `hmim` reviews and merges.** Merges are fast-forward only.
@@ -14,7 +15,7 @@ The 4 milestones and the 15 issues, in build order. `scripts/gitea-setup.sh` rea
 
 - Each `## M<n> — Name` heading is one milestone. The first line under it is the milestone description.
 - Each `### #<n> — [milestone] Name` heading is one issue. The text after `— ` is the Gitea title. The body does not repeat it.
-- The word in brackets is the milestone: `base` (M1), `accounts` (M2), `social` (M3), `release` (M4).
+- The word in brackets is the milestone: `base` (M1), `accounts` (M2), `social` (M3), `release` (M4), `desktop` (M5).
 - The issue body is all the text under that heading. It ends at the next line that starts with `## `, `### ` or `---`.
 - The body starts with what the issue delivers, with no heading.
 - Inside a body, headings are two levels lower: `####` and `#####`. The script removes two `#` before it sends the body. Gitea then shows `##` and `###`, as in the issue template.
@@ -35,6 +36,7 @@ Days count working days from the start, along the longest chain: #1 → #3 → #
 | M2 Accounts and data | #5–#7 | Register and login work, also with GitHub or Google. Demo data loads. The hub and the rules exist. | 6.5 | 6.5 |
 | M3 Social network | #8–#12 | Every feature of the subject works, with edit and delete. | 21 | 13.5 |
 | M4 Release | #13–#15 | The audit passes on a lab PC. Version v1.0.0 is on Gitea. | 4.5 | 15.5 |
+| M5 Desktop support | #16–#17 | The desktop app logs in, chats and sees who is online. Not part of the audit. | 2.5 | 18 |
 
 ## Labels
 
@@ -48,6 +50,7 @@ An issue can have more than one label.
 | `bug` | Something does not work. |
 | `bonus` | Optional work: a bonus question of the audit, or our own extra. |
 | `docs` | README and docs. |
+| `desktop support` | The server side of the desktop app `social-network-cross-platform-appimage`. |
 
 ---
 
@@ -1358,4 +1361,192 @@ Start from a clean seed: `docker compose down -v`, then `./scripts/docker.sh`.
 - [ ] In a third browser, log in as `lefteris@test.com` / `password123`. Click Request to join on "Vue study". As kostas, accept it. lefteris sees "kostas accepted your request to join Vue study" at once.
 - [ ] As lefteris, leave "Vue study". His accepted item goes away from his bell at once.
 - [ ] As kostas, delete "Vue study". His accepted item goes away from his bell.
+- [ ] In `backend/`, `go test ./...` passes.
+
+---
+
+## M5 — Desktop support
+
+The server side of the desktop app. Not part of the audit: the audit uses only the website.
+
+| # | Issue | Slug | Labels | Needs | Days |
+|---|---|---|---|---|---|
+| 16 | Desktop access | `desktop-access` | `backend` · `bonus` · `desktop support` | #6, #7, #8 | 1.5 |
+| 17 | Presence | `presence` | `backend` · `bonus` · `desktop support` | #6, #8 | 1 |
+
+2.5 person-days. M5 ends about day 18. #13 does not wait for M5.
+
+Audit parts: none. The desktop app lives in its own repo, `social-network-cross-platform-appimage`. Its PRD rows D01, D02, D04, D11 and D15 explain the choices. The website works as before.
+
+### #16 — [desktop] Desktop access
+
+The desktop app logs in, calls the API and opens `/ws`, like the website.
+- The app keeps the session token. It sends it as `Authorization: Bearer <token>`.
+- The pages of the app come from the origin `app://social-network`.
+- **Bonus, not required.** Not part of the audit. #13 does not wait for it.
+- This issue adds CORS (Cross-Origin Resource Sharing) code for an allow list. It is the only exception to "no CORS code" of the PRD.
+
+#### To do
+- [ ] Set yourself as assignee.
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/16`
+- [ ] Commit each new file on its own, e.g. `feat(desktop-access): add origins.go`. Shared files go in the commit they connect to. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+
+***
+
+##### `backend/internal/app/http.go` (only the session code)
+- [ ] Add `sessionToken(r)`. It returns the value of the cookie `sn_session`.
+- [ ] Without the cookie, it returns the token of `Authorization: Bearer <token>`.
+- [ ] An empty value counts as no token. Then it returns `""`.
+- [ ] `requireLogin`, `sessionCreate` and `sessionDelete` call `sessionToken`. They never read the cookie themselves.
+- [ ] A wrong or expired Bearer token gives `401` "Login required.", as the cookie does.
+
+***
+
+##### `backend/internal/app/auth.go`, `users.go`, `ws.go` (only `authLogout`, `usersPassword`, `wsServe`)
+- [ ] `authLogout`, `usersPassword` and `wsServe` call `sessionToken` too.
+- [ ] Before, `usersPassword` gave `401` to a request with only the Bearer header.
+- [ ] `usersDelete` needs no change. It reads the user from the context.
+- [ ] Run `grep -n "r.Cookie(sessionCookieName)" backend/internal/app/*.go`. You see only `sessionToken`.
+
+***
+
+##### `backend/internal/app/origins.go` (new)
+- [ ] Read `APP_ORIGINS` once, at start. It is a comma list. Trim the spaces.
+- [ ] Empty or not set: the list is `app://social-network`. A set value replaces this default.
+- [ ] Add `originAllowed(r)`. It is true in 3 cases:
+  - the request has no `Origin` header;
+  - the host of `Origin` equals `r.Host` (the website, through Caddy);
+  - `Origin` is in the list.
+- [ ] Add `withCORS(next)`. It wraps the whole mux, so it runs before `requireLogin` and before the method match.
+  - Origin not allowed: `403` JSON "Origin not allowed.", for every route.
+  - Origin in the list: set `Access-Control-Allow-Origin: <origin>` and `Vary: Origin` on every answer.
+  - `OPTIONS` with an origin in the list: `204`, no body.
+  - The `204` also sets `Access-Control-Allow-Methods: GET, POST, PUT, DELETE`.
+  - The `204` also sets `Access-Control-Allow-Headers: Authorization, Content-Type`.
+- [ ] Never answer `Access-Control-Allow-Origin: *`.
+- [ ] Never set `Access-Control-Allow-Credentials`. The app sends the Bearer header, not the cookie.
+
+***
+
+##### `backend/internal/app/ws.go` (only `wsUpgrader`), `routes.go`
+- [ ] Set `CheckOrigin` of `wsUpgrader` to `originAllowed`. Never a function that always returns `true`.
+- [ ] Update the comment above `wsUpgrader`: same host, or an origin in `APP_ORIGINS`.
+- [ ] `Routes()` returns `recoverPanic(withCORS(mux))`.
+
+***
+
+##### `compose.yaml`, `.env.example`
+- [ ] In `compose.yaml`, the `backend` environment gets `APP_ORIGINS: ${APP_ORIGINS:-}`.
+- [ ] In `.env.example`, add `APP_ORIGINS=` with a comment.
+- [ ] The comment says: empty means `app://social-network`. In development, use `app://social-network,http://localhost:5173`.
+
+***
+
+##### `docs/resources/edge-cases.md`
+- [ ] Rows "Connect from another origin" and "The WebSocket from another site": same host or `APP_ORIGINS`.
+- [ ] Add rows for a wrong Bearer token (`401`) and an `OPTIONS` from another origin (`403`).
+
+***
+
+##### Tests (`backend/internal/app/origins_test.go`)
+
+| Case | Result |
+|---|---|
+| `GET /api/me` with a valid Bearer token | `200` |
+| `GET /api/me` with a wrong or expired Bearer token | `401` |
+| A cookie and a Bearer header | The cookie wins |
+| `OPTIONS /api/me` with `Origin: app://social-network` | `204` and the 3 `Access-Control-Allow-*` headers |
+| `OPTIONS /api/me` with `Origin: http://evil.example` | `403` |
+| `GET /api/health` with `Origin` of the same host | `200`, no `Access-Control-Allow-Origin` |
+| `APP_ORIGINS=" a://x , b://y "` | Both are allowed. `app://social-network` is not. |
+
+#### Done when
+Start with `./scripts/docker.sh`. Log in on the website. In DevTools, copy the `sn_session` value.
+- [ ] `curl -i -H "Authorization: Bearer <value>" http://localhost:3000/api/me` gives `200`.
+- [ ] The same call with a wrong token gives `401`.
+- [ ] `curl -i -X OPTIONS -H "Origin: app://social-network" http://localhost:3000/api/me` gives `204` and `Access-Control-Allow-Origin: app://social-network`.
+- [ ] The same call with `Origin: http://evil.example` gives `403`.
+- [ ] Change the password with only the Bearer header: `200`.
+- [ ] `curl -i -X POST -H "Authorization: Bearer <value>" http://localhost:3000/api/logout` gives `200`. Then the `/api/me` call with that token gives `401`.
+- [ ] The WebSocket check of #14 with `Origin: http://evil.example` still gives `403`.
+- [ ] Put `APP_ORIGINS=http://localhost:5173` in `.env` and restart. `OPTIONS` with that origin gives `204`. With `app://social-network` it gives `403`.
+- [ ] The website works as before: login, GitHub login, feed, chat, the bell and logout.
+- [ ] In `backend/`, `go test ./...` passes.
+
+### #17 — [desktop] Presence
+
+The hub tells each user who is online, among the users they may message.
+- The rule is `canMessage`: an accepted follow, either way. One way is enough.
+- The desktop app shows it. The website ignores these events: `dispatchLocal` in `src/api.js` runs only registered handlers.
+- **Bonus, not required.** Not part of the audit. #13 does not wait for it.
+
+| Event | Data | To whom | When |
+|---|---|---|---|
+| `presence.list` | `{"user_ids": [2, 5]}` | The new tab only | On connect |
+| `presence.online` | `{"user_id": 2}` | Every tab of each online user with `canMessage` | The first tab of user 2 opens |
+| `presence.offline` | `{"user_id": 2}` | Every tab of each online user with `canMessage` | The last tab of user 2 closes |
+| `presence.list` | as above | Every tab of both users | A follow becomes `accepted`, or an `accepted` follow is removed |
+
+#### To do
+- [ ] Set yourself as assignee.
+- [ ] Create your branch from the latest dev: `git switch dev && git pull && git switch -c <username>/17`
+- [ ] Commit each new file on its own, e.g. `feat(presence): add presence.go`. Shared files go in the commit they connect to. Format: [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+
+***
+
+##### `backend/internal/app/presence.go` (new), `ws.go` (only `wsServe` and `remove`)
+- [ ] Add `presenceOnline()`: the ids of the users with at least one open tab.
+- [ ] Add `presencePeers(userID)`: the online users with `canMessage(userID, id)`.
+- [ ] Never call `canMessage` while you hold `wsMu`. It reads the database.
+- [ ] In `wsServe`, under `wsMu`: note whether this is the first tab of the user.
+- [ ] After the unlock, send `presence.list` to the new tab. An empty list is `[]`, never `null`.
+- [ ] For the first tab, also send `presence.online` to `presencePeers(userID)`.
+- [ ] In `remove`, under `wsMu`: note whether this was the last tab. After the unlock, send `presence.offline` to `presencePeers(userID)`.
+- [ ] Add `presenceRefresh(a, b)`. It sends a new `presence.list` to every tab of `a` and of `b`.
+
+***
+
+##### `backend/internal/app/follow.go` (only `followCreate`, `followRequest`, `followDelete`)
+- [ ] `followCreate`: when the status is `accepted` (a public profile), call `presenceRefresh(me, userID)`.
+- [ ] `followRequest`: on accept, call `presenceRefresh(me, userID)`. A decline changes nothing.
+- [ ] `followDelete`: when the deleted row was `accepted`, call `presenceRefresh(me, userID)`. A pending row changes nothing.
+- [ ] Call it after the commit, never inside the transaction.
+
+***
+
+##### `backend/internal/app/users.go` (only `usersDelete`)
+- [ ] The delete removes the follows. After it, `presencePeers` finds nobody.
+- [ ] So call `presencePeers(me)` before the `DELETE`.
+- [ ] After `wsCloseUser`, send `presence.offline` to those users.
+
+***
+
+##### Tests (`backend/internal/app/presence_test.go`)
+
+| Case | Result |
+|---|---|
+| A follows B. B connects | A gets `presence.online` with B. B gets `presence.list` with A. |
+| B opens a second tab | A gets nothing new |
+| B closes one of two tabs | A gets nothing |
+| B closes the last tab | A gets `presence.offline` with B |
+| C has no follow with B. B connects | C gets nothing about B |
+| A has a pending follow to B | Neither sees the other |
+| A unfollows B | Both get a new `presence.list` without the other |
+| B deletes the account | A gets `presence.offline` with B |
+
+#### Done when
+Start from a clean seed: `docker compose down -v`, then `./scripts/docker.sh`.
+The seed has helen (id 1) and kostas (id 2) following each other. kostas has a pending follow to lefteris (id 3). helen and lefteris have no follow.
+Watch the messages in DevTools, Network, WS, Messages.
+- [ ] Log in as `helen@test.com` / `password123`. In a second browser, log in as `kostas@test.com`. helen gets `presence.online` with id 2. The `presence.list` of kostas holds 1.
+- [ ] In a third browser, log in as `lefteris@test.com`. His `presence.list` is `[]`. helen and kostas get nothing about him: the follow is only pending.
+- [ ] As lefteris, accept the follow request of kostas in the bell. kostas and lefteris both get a `presence.list` with the other. helen gets nothing.
+- [ ] lefteris opens a second tab: kostas gets nothing new.
+- [ ] lefteris closes both tabs: kostas gets `presence.offline` with id 3 after the last one. helen gets nothing.
+- [ ] lefteris opens a tab again: its `presence.list` holds 2.
+- [ ] As kostas, unfollow lefteris. Both get a new `presence.list` without the other.
+- [ ] As kostas, follow lefteris again. As lefteris, accept. Both get a `presence.list` with the other.
+- [ ] As lefteris, delete the account. kostas gets `presence.offline` with id 3. helen gets nothing.
+- [ ] Reset the demo data: `docker compose down -v`, then `./scripts/docker.sh`.
+- [ ] The website works as before.
 - [ ] In `backend/`, `go test ./...` passes.
