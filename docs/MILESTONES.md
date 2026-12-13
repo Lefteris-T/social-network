@@ -1208,8 +1208,8 @@ These checks come from [PRD 6 Acceptance](PRD.md#6-acceptance).
 We test the app against the [OWASP Top 10:2025](https://top10.owasp.org/2025/), and close the gaps we find.
 - **Why:** the audit checks only a few security points: login, sessions, private profiles and chat. The app holds private posts, chats and profiles. We test it ourselves.
 - **Most risks are already handled** in #1–#13. The table "Already covered" says where.
-- **Only #1 and #2 are merged now.** The other rows are To do lines of their issue. Check each row in the code when its issue is in `dev`.
-- This issue proves each row with one check. It also closes four gaps: slow clients, missing security headers, endless wrong logins and missing log lines.
+- **#1–#12 are merged now.** Only the `govulncheck` and `npm audit` row waits for #13.
+- This issue proves each row with one check. It also closes five gaps: slow clients, missing security headers, endless wrong logins, missing log lines and floods of WebSocket messages.
 - **Bonus, not required.** #13 does not wait for it. Finish it before #13 if you can.
 
 #### Why many sessions need care
@@ -1237,6 +1237,8 @@ Each row is a risk and the issue that handles it. The category is the closest ma
 |---|---|---|---|
 | A01 Broken Access Control | A user opens a private post or profile by its id | Every rule is in SQL: `visiblePost`, `canSeeProfile`, `isMember`. The Vue pages never decide. | #6, #8, #9, #10 |
 | A01 Broken Access Control | A user writes to someone they may not, or fakes the sender | `canMessage` and `isMember` run on the server. The sender is the logged-in user, never a field of the message. | #6, #11 |
+| A01 Broken Access Control | A user reads, edits or deletes a message that is not theirs | A private chat is read by the pair of sender and recipient in SQL. A group chat needs `isMember`. A hidden message gives `404`. Only the sender edits or deletes, else `403`. | #11 |
+| A01 Broken Access Control | A user reads or marks the notifications of another user | The user comes only from the session. No user id is in the URL. | #12 |
 | A01 Broken Access Control | Another website opens our WebSocket | The login is checked before the upgrade. gorilla's default `CheckOrigin` stays. | #6 |
 | A02 Security Misconfiguration | The backend runs as root, or serves the database | The backend runs as user `10001`. The database is in `/data`, away from the web files. Only Caddy has a published port. | #1, #2 |
 | A02 Security Misconfiguration | The database or the uploads reach git | `.gitignore` covers `/backend/data/` and `uploads/`. | #1 |
@@ -1274,10 +1276,10 @@ Each row is a risk and the issue that handles it. The category is the closest ma
 - [ ] Take the address from `X-Forwarded-For`. Caddy sets it. `r.RemoteAddr` is the address of Caddy, the same for every user. A header that the client sends must not change the result.
 - [ ] Add `429` to the table of [PRD 3.3](PRD.md#33-errors).
 - [ ] Log one line for each failed login: the time, the address and the email. Never the password. See the [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
-- [ ] In `wsServe`, log the error of `Upgrade`. A refused origin then shows in the log.
 - [ ] In `sessionCreate`, call `wsCloseSession` for each session it deletes: the old one of this browser and the oldest ones. Call it after the commit.
 - [ ] In the writer of `wsServe`, check the session at each ping. When it has expired, close the socket with code `4001`.
-- [ ] Add one ★ row to [edge-cases.md](resources/edge-cases.md) for the `429` and one for the headers. #13 copies every ★ row to the Xtras Board.
+- [ ] Limit each tab to 20 messages in 10 seconds. Drop each extra message and send the error "Too many messages." to that tab. Keep the count on the `wsClient`. See the [OWASP WebSocket Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
+- [ ] Add one ★ row to [edge-cases.md](resources/edge-cases.md) for the `429`, one for the headers and one for the message limit. #13 copies every ★ row to the Xtras Board.
 
 #### Done when
 Start from a clean seed: `docker compose down -v`, then `./scripts/docker.sh`.
@@ -1285,14 +1287,16 @@ Start from a clean seed: `docker compose down -v`, then `./scripts/docker.sh`.
 - [ ] Run `docker exec backend id -u`. You see `10001`.
 - [ ] With only the containers running, run `curl -i http://localhost:8080/api/health`. It fails. Only Caddy has a port.
 - [ ] Run `curl -I http://localhost:3000/`. You see `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Content-Security-Policy`.
-- [ ] Log in as helen at `http://localhost:3000`. Open Feed, Groups, a group, Chat and a profile. The console shows no CSP error.
+- [ ] Log in as helen at `http://localhost:3000`. Open Feed, Groups, a group, Chat, the emoji menu of a chat, the notification bell and a profile. The console shows no CSP error.
 - [ ] In DevTools, Network, WS: the chat socket shows `101`. Our own origin passes the check through Caddy.
 - [ ] In DevTools, Application, Cookies: `sn_session` shows `HttpOnly` and `SameSite` `Lax`.
 - [ ] Copy the `sn_session` value. Run `curl -i -H "Cookie: sn_session=<value>" -H "Origin: http://evil.example" -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" http://localhost:3000/ws`. You see `403`.
 - [ ] In the console of the open app, run `const w = new WebSocket('ws://localhost:3000/ws'); w.onclose = e => console.log(e.code); w.onopen = () => w.send('x'.repeat(20000))`. You see `1009`.
 - [ ] Log in as lefteris. Call `GET /api/posts/3/comments` and `GET /api/users/2/posts` with his cookie. Both give `404`.
+- [ ] As lefteris, call `GET /api/chats/groups/2/messages` and `PUT /api/messages/1` with `{"content":"x"}`. Both give `404`: he is not in group 2, and message 1 is between helen and kostas.
 - [ ] Run `for i in $(seq 11); do curl -s -o /dev/null -X POST http://localhost:3000/api/login -H 'Content-Type: application/json' -d '{"email":"helen@test.com","password":"password123"}'; done`. Then run `docker exec backend sqlite3 /data/social-network.db "SELECT COUNT(*) FROM sessions WHERE user_id = 1;"`. You see `10`. The open tab of helen opens `/login` at once.
 - [ ] Log in as helen in the browser again. Run `docker exec backend sqlite3 /data/social-network.db "UPDATE sessions SET expires_at = '2000-01-01 00:00:00' WHERE user_id = 1;"`. Within one minute, the tab opens `/login` without a refresh.
+- [ ] Log in as helen again. In the console, run `const t = new WebSocket('ws://localhost:3000/ws'); t.onmessage = e => console.log(e.data); t.onopen = () => { for (let i = 0; i < 25; i++) t.send(JSON.stringify({ type: 'typing', data: { to: 2, active: true } })) }`. You see "Too many messages." 5 times. The socket stays open.
 - [ ] Run `for i in $(seq 6); do curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:3000/api/login -H 'Content-Type: application/json' -d '{"email":"kostas@test.com","password":"wrong"}'; done`. You see `401` five times, then `429`. Run `docker compose restart backend` after it.
 - [ ] Run the same loop again, with `-H 'X-Forwarded-For: 1.2.3.4'` added. The sixth answer is still `429`. Run `docker compose restart backend` after it.
 - [ ] `docker logs backend` shows one line for each wrong login and for the refused WebSocket. No line has a password.
