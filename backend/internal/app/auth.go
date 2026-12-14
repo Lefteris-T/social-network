@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -38,6 +39,147 @@ const (
 // dummyHash is any valid bcrypt hash (here: the seed one). Login compares an unknown
 // email against it, so a wrong email and a wrong password take the same time.
 const dummyHash = "$2b$10$0CO7enn7cfsqcRTUKAeBnecZ5GMbR2XoHKETXGPyVX9eE3cikjspO"
+
+const (
+	loginMaxFailures     = 5
+	loginWindow          = 15 * time.Minute
+	loginMaxEntries      = 10000
+	loginCleanupInterval = time.Minute
+)
+
+type loginKey struct {
+	email string
+	ip    string
+}
+
+type loginAttempt struct {
+	failures  int
+	inFlight  int
+	expiresAt time.Time
+}
+
+var (
+	loginMu          sync.Mutex
+	loginAttempts    = make(map[loginKey]*loginAttempt)
+	loginLastCleanup time.Time
+)
+
+// loginClientIP returns the client address forwarded by Caddy.
+// The backend must not be directly accessible to untrusted clients.
+func loginClientIP(r *http.Request) string {
+	forwarded := strings.TrimSpace(r.Header.Get("X-Forwarded-For"))
+
+	if ip := net.ParseIP(forwarded); ip != nil {
+		return ip.String()
+	}
+
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err == nil {
+		if ip := net.ParseIP(host); ip != nil {
+			return ip.String()
+		}
+	}
+
+	return "unknown"
+}
+
+// The caller must hold loginMu.
+func loginCleanup(now time.Time) {
+	if now.Sub(loginLastCleanup) < loginCleanupInterval {
+		return
+	}
+
+	for key, attempt := range loginAttempts {
+		if !now.Before(attempt.expiresAt) &&
+			attempt.inFlight == 0 {
+			delete(loginAttempts, key)
+		}
+	}
+
+	loginLastCleanup = now
+}
+
+func loginBegin(key loginKey) (*loginAttempt, time.Duration, bool) {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+
+	now := time.Now()
+
+	loginCleanup(now)
+
+	attempt := loginAttempts[key]
+
+	if attempt == nil {
+		if len(loginAttempts) >= loginMaxEntries {
+			return nil, loginCleanupInterval, false
+		}
+
+		attempt = &loginAttempt{
+			expiresAt: now.Add(loginWindow),
+		}
+
+		loginAttempts[key] = attempt
+	} else if !now.Before(attempt.expiresAt) {
+		if attempt.inFlight > 0 {
+			return nil, time.Second, false
+		}
+
+		attempt = &loginAttempt{
+			expiresAt: now.Add(loginWindow),
+		}
+
+		loginAttempts[key] = attempt
+	}
+
+	if attempt.failures >= loginMaxFailures {
+		return nil, attempt.expiresAt.Sub(now), false
+	}
+
+	if attempt.failures+attempt.inFlight >= loginMaxFailures {
+		return nil, time.Second, false
+	}
+
+	attempt.inFlight++
+
+	return attempt, 0, true
+}
+
+func loginFinish(
+	key loginKey,
+	attempt *loginAttempt,
+	failed, success bool,
+) {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+
+	if loginAttempts[key] != attempt {
+		return
+	}
+
+	attempt.inFlight--
+
+	if failed {
+		attempt.failures++
+	}
+
+	if success {
+		attempt.failures = 0
+	}
+
+	if attempt.inFlight == 0 &&
+		(attempt.failures == 0 ||
+			!time.Now().Before(attempt.expiresAt)) {
+		delete(loginAttempts, key)
+	}
+}
+
+func loginFailed(key loginKey) {
+	log.Printf(
+		"WARN login_failed ip=%q email=%q",
+		key.ip,
+		key.email,
+	)
+}
 
 // user is a user as the browser gets it. Never add the password hash.
 // #8 reuses it for profiles.
@@ -258,6 +400,15 @@ func authLogin(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &in) {
 		return
 	}
+	if len(in.Email) > maxEmail*utf8.UTFMax {
+		writeError(w, http.StatusBadRequest,
+			"Check the form.",
+			map[string]string{
+				"email": "Email input is too long.",
+			},
+		)
+		return
+	}
 	email := strings.ToLower(strings.TrimSpace(in.Email))
 
 	if email == "" || in.Password == "" {
@@ -271,9 +422,42 @@ func authLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Check the form.", fields)
 		return
 	}
-
+	if utf8.RuneCountInString(email) > maxEmail {
+		writeError(w, http.StatusBadRequest,
+			"Check the form.",
+			map[string]string{
+				"email": "Use at most 254 characters.",
+			},
+		)
+		return
+	}
+	// Avoid retaining the backing memory of a large request string.
+	email = strings.Clone(email)
 	var id int64
 	var hash string
+
+	key := loginKey{
+		email: email,
+		ip:    loginClientIP(r),
+	}
+
+	attempt, retryAfter, allowed := loginBegin(key)
+
+	if !allowed {
+		seconds := int((retryAfter + time.Second - 1) / time.Second)
+
+		w.Header().Set("Retry-After", strconv.Itoa(seconds))
+
+		writeError(w, http.StatusTooManyRequests,
+			"Too many login attempts. Try again later.", nil)
+		return
+	}
+
+	failed, success := false, false
+
+	defer func() {
+		loginFinish(key, attempt, failed, success)
+	}()
 	err := db.QueryRowContext(r.Context(),
 		"SELECT id, password_hash FROM users WHERE email = ?", email).Scan(&id, &hash)
 
@@ -281,6 +465,10 @@ func authLogin(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, sql.ErrNoRows):
 		// Same work as a known email, then the same answer.
 		bcrypt.CompareHashAndPassword([]byte(dummyHash), []byte(in.Password))
+
+		failed = true
+		loginFailed(key)
+
 		writeError(w, http.StatusUnauthorized, "Wrong email or password.", nil)
 		return
 	case err != nil:
@@ -289,9 +477,14 @@ func authLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) != nil {
+		failed = true
+		loginFailed(key)
+
 		writeError(w, http.StatusUnauthorized, "Wrong email or password.", nil)
 		return
 	}
+
+	success = true
 
 	// Bonus: the password proves the account. If this browser has just come
 	// from GitHub with the same email, link that GitHub account now.
