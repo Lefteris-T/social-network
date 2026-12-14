@@ -1,7 +1,10 @@
 package app
 
 import (
+	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -23,12 +26,15 @@ import (
 // which put the message in the send buffer of each tab.
 
 const (
-	wsPingPeriod  = 50 * time.Second // The writer sends a ping this often.
-	wsPongWait    = 60 * time.Second // No pong or message for this long closes the tab.
-	wsWriteWait   = 10 * time.Second // The longest time one write may take.
-	wsMaxMessage  = 16 << 10         // 16 KB: a longer message closes the tab.
-	wsSendBuffer  = 64               // Messages waiting for a tab. Full: the tab is too slow.
-	wsCloseLogout = 4001             // The browser opens /login on this close code.
+	wsPingPeriod          = 50 * time.Second // The writer sends a ping this often.
+	wsPongWait            = 60 * time.Second // No pong or message for this long closes the tab.
+	wsWriteWait           = 10 * time.Second // The longest time one write may take.
+	wsMaxMessage          = 16 << 10         // 16 KB: a longer message closes the tab.
+	wsSendBuffer          = 64               // Messages waiting for a tab. Full: the tab is too slow.
+	wsCloseLogout         = 4001
+	wsSessionCheckTimeout = 2 * time.Second // The browser opens /login on this close code.
+	wsMessageLimit        = 20
+	wsMessageWindow       = 10 * time.Second
 )
 
 // wsUpgrader accepts a socket only from the same host (the website), or from
@@ -83,6 +89,40 @@ func wsHandle(typ string, fn wsHandler) {
 	wsHandlers[typ] = fn
 }
 
+// sessionValid checks that this tab still belongs to
+// an existing, unexpired session.
+func (c *wsClient) sessionValid() bool {
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		wsSessionCheckTimeout,
+	)
+	defer cancel()
+
+	var exists int
+
+	err := db.QueryRowContext(ctx, `
+        SELECT 1
+        FROM sessions
+        WHERE token = ?
+        AND user_id = ?
+        AND expires_at > CURRENT_TIMESTAMP
+    `, c.token, c.userID).Scan(&exists)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return false
+	}
+
+	if err != nil {
+		log.Printf(
+			"websocket session validation failed for user %d",
+			c.userID,
+		)
+		return false
+	}
+
+	return exists == 1
+}
+
 // wsServe upgrades GET /ws to a WebSocket. It runs behind requireLogin,
 // so a request without a session gets 401 before the upgrade.
 func wsServe(w http.ResponseWriter, r *http.Request) {
@@ -111,10 +151,27 @@ func wsServe(w http.ResponseWriter, r *http.Request) {
 	presenceMu.Lock()
 	defer presenceMu.Unlock()
 	wsMu.Lock()
+	if !c.sessionValid() {
+		wsMu.Unlock()
+
+		conn.WriteControl(
+			websocket.CloseMessage,
+			websocket.FormatCloseMessage(
+				wsCloseLogout,
+				"Logged out.",
+			),
+			time.Now().Add(wsWriteWait),
+		)
+
+		conn.Close()
+		return
+	}
+
 	first := len(wsClients[userID]) == 0 // #17: the first tab means "online"
 	if wsClients[userID] == nil {
 		wsClients[userID] = map[*wsClient]bool{}
 	}
+
 	wsClients[userID][c] = true
 	wsMu.Unlock()
 
@@ -144,6 +201,14 @@ func (c *wsClient) stop(code int, reason string) {
 		c.reason = reason
 		close(c.done)
 	})
+}
+func (c *wsClient) isStopped() bool {
+	select {
+	case <-c.done:
+		return true
+	default:
+		return false
+	}
 }
 
 // remove takes the tab out of the map. When it was the last tab of the
@@ -178,7 +243,29 @@ func (c *wsClient) queue(msg []byte) {
 	}
 }
 
+type wsRateLimiter struct {
+	timestamps []time.Time
+}
+
+func (l *wsRateLimiter) allow(now time.Time) bool {
+	cutoff := now.Add(-wsMessageWindow)
+
+	for len(l.timestamps) > 0 &&
+		!l.timestamps[0].After(cutoff) {
+		l.timestamps = l.timestamps[1:]
+	}
+
+	if len(l.timestamps) >= wsMessageLimit {
+		return false
+	}
+
+	l.timestamps = append(l.timestamps, now)
+
+	return true
+}
+
 // readLoop reads the messages of one tab, until the socket fails or closes.
+
 func (c *wsClient) readLoop() {
 	defer func() {
 		c.remove()
@@ -191,16 +278,35 @@ func (c *wsClient) readLoop() {
 		return c.conn.SetReadDeadline(time.Now().Add(wsPongWait))
 	})
 
+	limiter := wsRateLimiter{
+		timestamps: make([]time.Time, 0, wsMessageLimit),
+	}
+
 	for {
 		_, raw, err := c.conn.ReadMessage()
 		if err != nil {
 			if websocket.IsUnexpectedCloseError(err,
-				websocket.CloseNormalClosure, websocket.CloseGoingAway, websocket.CloseNoStatusReceived) {
-				log.Printf("websocket read, user %d: %v", c.userID, err)
+				websocket.CloseNormalClosure,
+				websocket.CloseGoingAway,
+				websocket.CloseNoStatusReceived) {
+				log.Printf("websocket read, user %d: %v",
+					c.userID, err)
 			}
 			return
 		}
-		c.conn.SetReadDeadline(time.Now().Add(wsPongWait))
+
+		if c.isStopped() {
+			return
+		}
+
+		now := time.Now()
+		c.conn.SetReadDeadline(now.Add(wsPongWait))
+
+		if !limiter.allow(now) {
+			c.sendError("Too many messages.")
+			continue
+		}
+
 		c.dispatch(raw)
 	}
 }
@@ -243,38 +349,72 @@ func (c *wsClient) sendError(message string) {
 	c.queue(msg)
 }
 
+func (c *wsClient) writeClose() {
+	if c.code != websocket.CloseAbnormalClosure {
+		c.conn.SetWriteDeadline(time.Now().Add(wsWriteWait))
+
+		c.conn.WriteMessage(
+			websocket.CloseMessage,
+			websocket.FormatCloseMessage(c.code, c.reason),
+		)
+	}
+}
+
 // writeLoop is the only goroutine that writes to the socket.
 // It sends the queued messages and a ping every 50 seconds.
 // On stop, it sends the close code, then closes the socket.
 func (c *wsClient) writeLoop() {
 	ticker := time.NewTicker(wsPingPeriod)
+
 	defer func() {
 		ticker.Stop()
-		c.conn.Close() // This also ends readLoop.
+		c.conn.Close()
 	}()
 
 	for {
+		if c.isStopped() {
+			c.writeClose()
+			return
+		}
+
 		select {
 		case msg := <-c.send:
+			if c.isStopped() {
+				c.writeClose()
+				return
+			}
+
 			c.conn.SetWriteDeadline(time.Now().Add(wsWriteWait))
-			if err := c.conn.WriteMessage(websocket.TextMessage, msg); err != nil {
+
+			if err := c.conn.WriteMessage(
+				websocket.TextMessage, msg,
+			); err != nil {
 				c.stop(websocket.CloseAbnormalClosure, "")
 				return
 			}
 
 		case <-ticker.C:
+			if !c.sessionValid() {
+				c.stop(wsCloseLogout, "Logged out.")
+				continue
+			}
+
+			if c.isStopped() {
+				c.writeClose()
+				return
+			}
+
 			c.conn.SetWriteDeadline(time.Now().Add(wsWriteWait))
-			if err := c.conn.WriteMessage(websocket.PingMessage, nil); err != nil {
+
+			if err := c.conn.WriteMessage(
+				websocket.PingMessage, nil,
+			); err != nil {
 				c.stop(websocket.CloseAbnormalClosure, "")
 				return
 			}
 
 		case <-c.done:
-			if c.code != websocket.CloseAbnormalClosure {
-				c.conn.SetWriteDeadline(time.Now().Add(wsWriteWait))
-				c.conn.WriteMessage(websocket.CloseMessage,
-					websocket.FormatCloseMessage(c.code, c.reason))
-			}
+			c.writeClose()
 			return
 		}
 	}
