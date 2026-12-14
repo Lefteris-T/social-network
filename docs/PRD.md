@@ -150,6 +150,7 @@ Every error is JSON:
 | `409` | It already exists, such as an email in use. |
 | `413` | The body or the file is too big. Limits: 1 MB of JSON, 10 MB for an image. |
 | `415` | The image is not JPEG, PNG or GIF. |
+| `429` | Too many login attempts. After five failed attempts for the same normalized email and client IP within a 15-minute window, the next attempt is refused with a `Retry-After` header. Concurrent attempts or limiter capacity can also cause a temporary `429`. |
 | `500` | A bug on the server. The user sees "Something went wrong." The details go only to the log. |
 
 Shared helpers in `internal/app/http.go` (#3):
