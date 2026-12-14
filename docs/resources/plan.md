@@ -103,7 +103,7 @@ flowchart LR
 
 - **Γιατί δύο containers:** το ζητά το subject. Το audit ελέγχει με `docker ps -a` ότι υπάρχουν δύο containers και ότι δεν είναι άδεια.
 - **Γιατί Caddy:** μετά το `npm run build` η Vue είναι απλά αρχεία (HTML, CSS, JS). Το Docker είναι μόνο το κουτί, και κάποιος server μέσα σε αυτό πρέπει να τα δίνει στον browser. Ο Caddy είναι αυτός ο server.
-- **Μία διεύθυνση:** όλα περνούν από τον Caddy, άρα το cookie του login και το WebSocket δουλεύουν χωρίς κώδικα CORS στο Go.
+- **Μία διεύθυνση:** όλα περνούν από τον Caddy, άρα το cookie του login και το WebSocket δουλεύουν χωρίς κώδικα CORS στο Go για το website. Η desktop εφαρμογή περνά από τη λίστα `APP_ORIGINS` (#16).
 - **Στην ανάπτυξη, χωρίς Docker:** τρέχουμε `go run .` και `npm run dev`. Ο dev server του Quasar κάνει την ίδια δουλειά με τον Caddy, με λίγες γραμμές στο `quasar.config.js`.
 
 ### Τι είναι ο Caddy και πώς τον στήνουμε

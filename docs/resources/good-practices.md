@@ -63,7 +63,7 @@ Official guides for each part of our stack, in the order of the «Stack» table 
 
 ## gorilla/websocket
 
-- [websocket package](https://pkg.go.dev/github.com/gorilla/websocket): read "Concurrency" (one reader and one writer per connection at a time) and "Origin Considerations" (keep the default `CheckOrigin`).
+- [websocket package](https://pkg.go.dev/github.com/gorilla/websocket): read "Concurrency" (one reader and one writer per connection at a time) and "Origin Considerations" (keep the same-host check; #16 adds `APP_ORIGINS` through `originAllowed`, never a function that always returns `true`).
 - [Chat example](https://github.com/gorilla/websocket/tree/main/examples/chat): the official hub. One goroutine reads and one writes per client, with ping, pong and deadlines.
 
 ## JavaScript and the web (MDN)

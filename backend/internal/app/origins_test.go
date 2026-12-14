@@ -17,6 +17,7 @@ const originsUserID int64 = 2001 // password123, the seed hash
 // It returns the routes and the session token.
 func originsSetup(t *testing.T) (http.Handler, string) {
 	t.Helper()
+	t.Setenv("APP_ORIGINS", "") // the tests expect the default list
 	d := setupApp(t)
 	if _, err := d.Exec(`INSERT INTO users
 		(id, email, password_hash, first_name, last_name, date_of_birth, is_public)

@@ -515,7 +515,7 @@ The server gets the "who sees what" rules and the WebSocket hub. Later issues ca
 
 ##### `backend/internal/app/ws.go`, `backend/internal/app/routes.go` (only the #6 spot)
 - [ ] Add `wsServe` for `GET /ws`, behind `requireLogin`. No session: `401`, before the upgrade. Optional template (private repo): [hub.go](https://platform.zone01.gr/git/hmim/real-time-forum/src/branch/main/internal/hub/hub.go). See [gorilla/websocket](https://pkg.go.dev/github.com/gorilla/websocket) and its [chat example](https://github.com/gorilla/websocket/tree/main/examples/chat).
-- [ ] Keep gorilla's default `CheckOrigin`. Never accept every origin. See [OWASP WebSocket](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
+- [ ] Keep gorilla's default `CheckOrigin`. From #16, `originAllowed` also allows `APP_ORIGINS`. Never accept every origin. See [OWASP WebSocket](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
 - [ ] Keep every tab of every user in a package map, with a mutex.
 - [ ] Keep the `sn_session` token of each tab with it. `wsCloseSession` needs it.
 - [ ] Give each tab one reader and one writer. Only the writer writes to the socket.
@@ -1242,7 +1242,7 @@ Each row is a risk and the issue that handles it. The category is the closest ma
 | A01 Broken Access Control | A user writes to someone they may not, or fakes the sender | `canMessage` and `isMember` run on the server. The sender is the logged-in user, never a field of the message. | #6, #11 |
 | A01 Broken Access Control | A user reads, edits or deletes a message that is not theirs | A private chat is read by the pair of sender and recipient in SQL. A group chat needs `isMember`. A hidden message gives `404`. Only the sender edits or deletes, else `403`. | #11 |
 | A01 Broken Access Control | A user reads or marks the notifications of another user | The user comes only from the session. No user id is in the URL. | #12 |
-| A01 Broken Access Control | Another website opens our WebSocket | The login is checked before the upgrade. gorilla's default `CheckOrigin` stays. | #6 |
+| A01 Broken Access Control | Another website opens our WebSocket | The login is checked before the upgrade. `CheckOrigin` allows the same host and, from #16, `APP_ORIGINS`. | #6, #16 |
 | A02 Security Misconfiguration | The backend runs as root, or serves the database | The backend runs as user `10001`. The database is in `/data`, away from the web files. Only Caddy has a published port. | #1, #2 |
 | A02 Security Misconfiguration | The database or the uploads reach git | `.gitignore` covers `/backend/data/` and `uploads/`. | #1 |
 | A03 Software Supply Chain Failures | A bad package runs code at install, or has a known hole | `npm ci --ignore-scripts`. `go.sum` and `package-lock.json` pin the versions. `govulncheck` and `npm audit` run in #13. | #1, #13 |
