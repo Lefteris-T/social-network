@@ -66,8 +66,9 @@ func run() error {
 	app.Start(db, dataDir)
 
 	server := &http.Server{
-		Addr:    ":" + port,
-		Handler: app.Routes(),
+		Addr:              ":" + port,
+		Handler:           app.Routes(),
+		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	if ctx.Err() != nil {
