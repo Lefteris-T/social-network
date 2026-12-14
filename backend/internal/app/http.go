@@ -274,9 +274,35 @@ func sessionCreate(w http.ResponseWriter, r *http.Request, userID int64) bool {
 	}
 	defer tx.Rollback()
 
+	var deletedTokens []string
+
+	deleteSessions := func(query string, args ...any) error {
+		rows, err := tx.QueryContext(r.Context(), query, args...)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var deletedToken string
+
+			if err := rows.Scan(&deletedToken); err != nil {
+				return err
+			}
+
+			deletedTokens = append(deletedTokens, deletedToken)
+		}
+
+		return rows.Err()
+	}
+
 	// Delete expired sessions.
-	_, err = tx.ExecContext(r.Context(),
-		"DELETE FROM sessions WHERE expires_at <= CURRENT_TIMESTAMP")
+	// Delete expired sessions.
+	err = deleteSessions(`
+    DELETE FROM sessions
+    WHERE expires_at <= CURRENT_TIMESTAMP
+    RETURNING token
+`)
 	if err != nil {
 		dbErrorOperation(w, err, "delete expired sessions")
 		return false
@@ -284,9 +310,11 @@ func sessionCreate(w http.ResponseWriter, r *http.Request, userID int64) bool {
 
 	// Delete this browser's (or this app's) previous session.
 	if old := sessionToken(r); old != "" {
-		_, err = tx.ExecContext(r.Context(),
-			"DELETE FROM sessions WHERE token = ?",
-			old)
+		err = deleteSessions(`
+        DELETE FROM sessions
+        WHERE token = ?
+        RETURNING token
+    `, old)
 		if err != nil {
 			dbErrorOperation(w, err, "replace browser session")
 			return false
@@ -305,16 +333,18 @@ func sessionCreate(w http.ResponseWriter, r *http.Request, userID int64) bool {
 	}
 
 	// Keep the new session and the nine newest existing sessions.
-	_, err = tx.ExecContext(r.Context(), `
-		DELETE FROM sessions
-		WHERE user_id = ?
-		AND token IN (
-			SELECT token FROM sessions
-			WHERE user_id = ? AND token != ?
-			ORDER BY created_at DESC, rowid DESC
-			LIMIT -1 OFFSET ?
-		)
-	`, userID, userID, token, maxSessions-1)
+	// Keep the new session and the nine newest existing sessions.
+	err = deleteSessions(`
+    DELETE FROM sessions
+    WHERE user_id = ?
+    AND token IN (
+        SELECT token FROM sessions
+        WHERE user_id = ? AND token != ?
+        ORDER BY created_at DESC, rowid DESC
+        LIMIT -1 OFFSET ?
+    )
+    RETURNING token
+`, userID, userID, token, maxSessions-1)
 
 	if err != nil {
 		dbErrorOperation(w, err, "evict old sessions")
@@ -324,6 +354,11 @@ func sessionCreate(w http.ResponseWriter, r *http.Request, userID int64) bool {
 	if err := tx.Commit(); err != nil {
 		dbErrorOperation(w, err, "commit session creation")
 		return false
+	}
+
+	// Close WebSockets only after the session deletion is committed.
+	for _, deletedToken := range deletedTokens {
+		wsCloseSession(deletedToken)
 	}
 
 	http.SetCookie(w, &http.Cookie{
