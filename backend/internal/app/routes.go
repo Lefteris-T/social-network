@@ -14,6 +14,7 @@ var (
 func Start(database *sql.DB, dir string) {
 	db = database
 	dataDir = dir
+	loadOrigins() // APP_ORIGINS, read once (#16)
 }
 
 // Routes returns the application's HTTP handler.
@@ -100,5 +101,5 @@ func Routes() http.Handler {
 
 	mux.HandleFunc("/api/", notFound(mux))
 
-	return recoverPanic(mux)
+	return recoverPanic(withCORS(mux))
 }

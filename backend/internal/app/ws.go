@@ -31,11 +31,13 @@ const (
 	wsCloseLogout = 4001             // The browser opens /login on this close code.
 )
 
-// wsUpgrader keeps gorilla's default CheckOrigin: the Origin header must
-// match the Host. Never set it to always return true (OWASP, PRD 3.3).
+// wsUpgrader accepts a socket only from the same host (the website), or from
+// an origin in APP_ORIGINS (the desktop app, #16): originAllowed decides.
+// Never set CheckOrigin to a function that always returns true (OWASP, PRD 3.3).
 var wsUpgrader = websocket.Upgrader{
 	ReadBufferSize:  1024,
 	WriteBufferSize: 1024,
+	CheckOrigin:     originAllowed,
 }
 
 // wsClient is one open browser tab.
@@ -81,8 +83,8 @@ func wsHandle(typ string, fn wsHandler) {
 // so a request without a session gets 401 before the upgrade.
 func wsServe(w http.ResponseWriter, r *http.Request) {
 	userID := sessionUserID(r)
-	cookie, err := r.Cookie(sessionCookieName)
-	if err != nil {
+	token := sessionToken(r) // the cookie, or the Bearer token of the desktop app
+	if token == "" {
 		writeError(w, http.StatusUnauthorized, "Login required.", nil)
 		return
 	}
@@ -96,7 +98,7 @@ func wsServe(w http.ResponseWriter, r *http.Request) {
 
 	c := &wsClient{
 		userID: userID,
-		token:  cookie.Value,
+		token:  token,
 		conn:   conn,
 		send:   make(chan []byte, wsSendBuffer),
 		done:   make(chan struct{}),
