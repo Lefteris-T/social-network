@@ -299,8 +299,8 @@ func usersPassword(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "hash password: "+err.Error(), nil)
 		return
 	}
-	cookie, err := r.Cookie(sessionCookieName)
-	if err != nil || cookie.Value == "" {
+	current := sessionToken(r) // the cookie, or the Bearer token of the desktop app
+	if current == "" {
 		writeError(w, http.StatusUnauthorized, "Login required.", nil)
 		return
 	}
@@ -315,7 +315,7 @@ func usersPassword(w http.ResponseWriter, r *http.Request) {
 		dbErrorOperation(w, err, "update password")
 		return
 	}
-	rows, err := tx.QueryContext(r.Context(), "SELECT token FROM sessions WHERE user_id = ? AND token != ?", me, cookie.Value)
+	rows, err := tx.QueryContext(r.Context(), "SELECT token FROM sessions WHERE user_id = ? AND token != ?", me, current)
 	if err != nil {
 		dbErrorOperation(w, err, "list other sessions")
 		return
@@ -336,7 +336,7 @@ func usersPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows.Close()
-	if _, err = tx.ExecContext(r.Context(), "DELETE FROM sessions WHERE user_id = ? AND token != ?", me, cookie.Value); err != nil {
+	if _, err = tx.ExecContext(r.Context(), "DELETE FROM sessions WHERE user_id = ? AND token != ?", me, current); err != nil {
 		dbErrorOperation(w, err, "delete other sessions")
 		return
 	}

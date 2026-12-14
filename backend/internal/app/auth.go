@@ -320,10 +320,7 @@ func authLogin(w http.ResponseWriter, r *http.Request) {
 // authLogout handles POST /api/logout. It answers 200 also without a session.
 // It closes every tab of this browser with code 4001: they open /login.
 func authLogout(w http.ResponseWriter, r *http.Request) {
-	token := ""
-	if cookie, err := r.Cookie(sessionCookieName); err == nil {
-		token = cookie.Value
-	}
+	token := sessionToken(r) // read it before sessionDelete clears the cookie
 
 	if !sessionDelete(w, r) {
 		return

@@ -247,6 +247,21 @@ func notFound(mux *http.ServeMux) http.HandlerFunc {
 	}
 }
 
+// sessionToken returns the session token of the request: the cookie
+// sn_session of the website, else the token of "Authorization: Bearer <token>"
+// that the desktop app sends (#16). The cookie wins when both are there.
+// An empty value counts as no token: then it returns "".
+func sessionToken(r *http.Request) string {
+	if cookie, err := r.Cookie(sessionCookieName); err == nil && cookie.Value != "" {
+		return cookie.Value
+	}
+	scheme, token, found := strings.Cut(r.Header.Get("Authorization"), " ")
+	if !found || !strings.EqualFold(scheme, "Bearer") {
+		return ""
+	}
+	return strings.TrimSpace(token)
+}
+
 // sessionCreate returns false after writing an error; the caller must stop.
 func sessionCreate(w http.ResponseWriter, r *http.Request, userID int64) bool {
 	token := uuid.NewString()
@@ -267,11 +282,11 @@ func sessionCreate(w http.ResponseWriter, r *http.Request, userID int64) bool {
 		return false
 	}
 
-	// Delete this browser's previous session.
-	if cookie, err := r.Cookie(sessionCookieName); err == nil {
+	// Delete this browser's (or this app's) previous session.
+	if old := sessionToken(r); old != "" {
 		_, err = tx.ExecContext(r.Context(),
 			"DELETE FROM sessions WHERE token = ?",
-			cookie.Value)
+			old)
 		if err != nil {
 			dbErrorOperation(w, err, "replace browser session")
 			return false
@@ -326,12 +341,10 @@ func sessionCreate(w http.ResponseWriter, r *http.Request, userID int64) bool {
 
 // sessionDelete returns false after writing an error; the caller must stop.
 func sessionDelete(w http.ResponseWriter, r *http.Request) bool {
-	cookie, err := r.Cookie(sessionCookieName)
-
-	if err == nil {
-		_, err = db.ExecContext(r.Context(),
+	if token := sessionToken(r); token != "" {
+		_, err := db.ExecContext(r.Context(),
 			"DELETE FROM sessions WHERE token = ?",
-			cookie.Value)
+			token)
 
 		if err != nil {
 			dbErrorOperation(w, err, "delete session")
@@ -360,8 +373,8 @@ func sessionClearCookie(w http.ResponseWriter) {
 // requireLogin checks the session and adds its user ID to the request context.
 func requireLogin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		cookie, err := r.Cookie(sessionCookieName)
-		if err != nil || cookie.Value == "" {
+		token := sessionToken(r)
+		if token == "" {
 			writeError(w, http.StatusUnauthorized,
 				"Login required.", nil)
 			return
@@ -369,12 +382,12 @@ func requireLogin(next http.Handler) http.Handler {
 
 		var userID int64
 
-		err = db.QueryRowContext(r.Context(), `
+		err := db.QueryRowContext(r.Context(), `
 			SELECT user_id
 			FROM sessions
 			WHERE token = ?
 			AND expires_at > CURRENT_TIMESTAMP
-		`, cookie.Value).Scan(&userID)
+		`, token).Scan(&userID)
 
 		if errors.Is(err, sql.ErrNoRows) {
 			writeError(w, http.StatusUnauthorized,
