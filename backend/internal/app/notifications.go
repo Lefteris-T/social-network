@@ -42,7 +42,9 @@ func notificationsList(w http.ResponseWriter, r *http.Request) {
 		FROM notifications n
 		JOIN users u ON u.id = n.from_user_id
 		LEFT JOIN groups g
-			ON n.type IN ('group_invite', 'group_request') AND g.id = n.ref_id
+			ON n.type IN ('group_invite', 'group_request',
+				'group_invite_accepted', 'group_request_accepted')
+			AND g.id = n.ref_id
 		LEFT JOIN events e ON n.type = 'group_event' AND e.id = n.ref_id
 		LEFT JOIN groups eg ON eg.id = e.group_id
 		WHERE n.user_id = ? AND (? = 0 OR n.id < ?)

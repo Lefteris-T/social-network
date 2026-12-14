@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -338,7 +339,19 @@ func groupsInvitation(w http.ResponseWriter, r *http.Request, accept bool) {
 		dbErrorOperation(w, err, "answer group invitation")
 		return
 	}
+	// Any member can invite, so more than one member may wait for the answer.
+	// Read them before notifyRemove deletes the invitation items.
+	var inviters []int64
+	if accept {
+		inviters, err = groupInviters(r.Context(), me, groupID)
+		if err != nil {
+			log.Printf("read inviters of group %d for user %d: %v", groupID, me, err)
+		}
+	}
 	notifyRemove(me, "group_invite", 0, groupID)
+	for _, inviter := range inviters {
+		notify(inviter, "group_invite_accepted", me, groupID)
+	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": status})
 }
 
@@ -348,6 +361,27 @@ func groupsInvitationAccept(w http.ResponseWriter, r *http.Request) {
 
 func groupsInvitationDecline(w http.ResponseWriter, r *http.Request) {
 	groupsInvitation(w, r, false)
+}
+
+// groupInviters returns the senders of the group_invite items of userID for groupID.
+func groupInviters(ctx context.Context, userID, groupID int64) ([]int64, error) {
+	rows, err := db.QueryContext(ctx, `
+		SELECT from_user_id FROM notifications
+		WHERE user_id = ? AND type = 'group_invite' AND ref_id = ?`, userID, groupID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var inviters []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		inviters = append(inviters, id)
+	}
+	return inviters, rows.Err()
 }
 
 // groupsJoin handles POST /api/groups/{id}/join. An invited user joins at once;
@@ -448,6 +482,9 @@ func groupsRequest(w http.ResponseWriter, r *http.Request, accept bool) {
 		return
 	}
 	notifyRemove(me, "group_request", userID, groupID)
+	if accept {
+		notify(userID, "group_request_accepted", me, groupID)
+	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": status})
 }
 
@@ -687,7 +724,9 @@ func groupsDelete(w http.ResponseWriter, r *http.Request) {
 
 	if _, err := tx.ExecContext(r.Context(), `
 		DELETE FROM notifications
-		WHERE type IN ('group_invite', 'group_request') AND ref_id = ?`,
+		WHERE type IN ('group_invite', 'group_request',
+			'group_invite_accepted', 'group_request_accepted')
+		AND ref_id = ?`,
 		groupID); err != nil {
 		dbErrorOperation(w, err, "delete group notifications")
 		return
@@ -775,11 +814,15 @@ func groupsLeave(w http.ResponseWriter, r *http.Request) {
 	}
 	removed, err := tx.ExecContext(r.Context(), `
 		DELETE FROM notifications
-		WHERE user_id = ? AND type = 'group_event'
-		AND ref_id IN (SELECT id FROM events WHERE group_id = ?)`,
-		me, groupID)
+		WHERE user_id = ? AND (
+			(type = 'group_event'
+				AND ref_id IN (SELECT id FROM events WHERE group_id = ?))
+			OR (type IN ('group_invite_accepted', 'group_request_accepted')
+				AND ref_id = ?)
+		)`,
+		me, groupID, groupID)
 	if err != nil {
-		dbErrorOperation(w, err, "delete group event notifications")
+		dbErrorOperation(w, err, "delete group notifications")
 		return
 	}
 	if err := tx.Commit(); err != nil {

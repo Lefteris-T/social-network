@@ -291,6 +291,8 @@ function notificationText (item) {
     case 'group_invite': return `${name} invited you to ${item.group?.title || 'a group'}`
     case 'group_request': return `${name} wants to join ${item.group?.title || 'a group'}`
     case 'group_event': return `New event ${item.event?.title || ''} in ${item.group?.title || 'a group'}`
+    case 'group_invite_accepted': return `${name} accepted your invitation to ${item.group?.title || 'a group'}`
+    case 'group_request_accepted': return `${name} accepted your request to join ${item.group?.title || 'a group'}`
     default: return 'New notification'
   }
 }
@@ -301,7 +303,8 @@ function notificationHasActions (item) {
 
 function notificationDestination (item) {
   if (item.type === 'follow_accepted') return `/profile/${item.sender.id}`
-  if (item.type === 'group_event' && item.group) return `/groups/${item.group.id}`
+  const groupTypes = ['group_event', 'group_invite_accepted', 'group_request_accepted']
+  if (groupTypes.includes(item.type) && item.group) return `/groups/${item.group.id}`
   return null
 }
 
