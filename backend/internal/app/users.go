@@ -372,12 +372,16 @@ func usersDelete(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Check the form.", map[string]string{"password": "Password is wrong."})
 		return
 	}
+	// #17: find the peers before the DELETE. It removes the follows, and
+	// after it presencePeers finds nobody.
+	peers := presencePeers(me)
 	if _, err := db.ExecContext(r.Context(), "DELETE FROM users WHERE id = ?", me); err != nil {
 		dbErrorOperation(w, err, "delete account")
 		return
 	}
 	imageCleanup()
 	wsCloseUser(me)
+	presenceOffline(me, peers)
 	sessionClearCookie(w)
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

@@ -47,6 +47,8 @@ func followCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	if status == "pending" {
 		notify(userID, "follow_request", me, 0)
+	} else {
+		presenceRefresh(me, userID) // #17: a public profile is followed at once
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{"status": status})
 }
@@ -72,6 +74,8 @@ func followDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	if status == "pending" {
 		notifyRemove(userID, "follow_request", me, 0)
+	} else {
+		presenceRefresh(me, userID) // #17: an accepted follow is gone
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "none"})
 }
@@ -108,6 +112,7 @@ func followRequest(w http.ResponseWriter, r *http.Request, accept bool) {
 	notifyRemove(me, "follow_request", userID, 0)
 	if accept {
 		notify(userID, "follow_accepted", me, 0)
+		presenceRefresh(me, userID) // #17: the follow is accepted now
 		writeJSON(w, http.StatusOK, map[string]string{"status": "accepted"})
 		return
 	}

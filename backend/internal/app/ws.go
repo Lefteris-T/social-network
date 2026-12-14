@@ -56,6 +56,10 @@ type wsClient struct {
 // that tab as an error message, so its text must be safe to show.
 type wsHandler func(userID int64, data json.RawMessage) error
 
+// wsReaders counts the readLoops that still run, remove included.
+// Tests wait on it, so no tab outlives its test database.
+var wsReaders sync.WaitGroup
+
 var (
 	wsMu       sync.Mutex
 	wsClients  = map[int64]map[*wsClient]bool{} // user id → open tabs
@@ -105,14 +109,29 @@ func wsServe(w http.ResponseWriter, r *http.Request) {
 	}
 
 	wsMu.Lock()
+	first := len(wsClients[userID]) == 0 // #17: the first tab means "online"
 	if wsClients[userID] == nil {
 		wsClients[userID] = map[*wsClient]bool{}
 	}
 	wsClients[userID][c] = true
 	wsMu.Unlock()
 
+	// #17 presence, after the unlock: canMessage reads the database.
+	// The new tab learns who is online. The first tab tells the peers.
+	peers := presencePeers(userID)
+	if msg, err := wsEncode("presence.list", presenceListData{UserIDs: peers}); err == nil {
+		c.queue(msg)
+	}
+	if first {
+		wsSendUsers(peers, "presence.online", presenceUserData{UserID: userID})
+	}
+
 	go c.writeLoop()
-	go c.readLoop()
+	wsReaders.Add(1)
+	go func() {
+		defer wsReaders.Done()
+		c.readLoop()
+	}()
 }
 
 // stop asks the writer to close the tab with a close code. Safe to call
@@ -125,14 +144,21 @@ func (c *wsClient) stop(code int, reason string) {
 	})
 }
 
-// remove takes the tab out of the map.
+// remove takes the tab out of the map. When it was the last tab of the
+// user, the peers get presence.offline (#17), after the unlock.
 func (c *wsClient) remove() {
 	wsMu.Lock()
-	defer wsMu.Unlock()
 	tabs := wsClients[c.userID]
+	_, present := tabs[c]
 	delete(tabs, c)
+	last := present && len(tabs) == 0
 	if len(tabs) == 0 {
 		delete(wsClients, c.userID)
+	}
+	wsMu.Unlock()
+
+	if last {
+		presenceOffline(c.userID, presencePeers(c.userID))
 	}
 }
 
