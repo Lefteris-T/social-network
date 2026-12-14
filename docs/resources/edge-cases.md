@@ -99,6 +99,7 @@ Length counts **characters**, not bytes. An emoji is one character. The one exce
 | Avatar saved, but the database insert fails | The file is removed. No orphan file. | #7 |
 | ★ Login with a wrong password | `401`, one message | #7 |
 | ★ Login with an unknown email | `401`, **the same** message and the same time | #7 |
+| ★ Five consecutive failed logins, then a sixth for the same normalized email and client IP within 15 minutes | The first five return `401`. The sixth returns `429` with `Retry-After`. | #15 |
 | Login again in the same browser (another tab) | The old session is deleted. A new one replaces the cookie. | #7 |
 | ★ Login in two browsers, or a browser and a private window | Two sessions, both work (Q3) | #7 |
 | ★ Logout in one browser | Only that session ends. The other stays. | #7 |
@@ -227,7 +228,8 @@ Length counts **characters**, not bytes. An emoji is one character. The one exce
 |---|---|---|
 | ★ Connect to `/ws` without a login | Refused with `401`. No connection. | #6 |
 | ★ Connect from another origin | Refused. `CheckOrigin` allows only the same host or an origin in `APP_ORIGINS`, never `return true`. | #6, #16 |
-| The session ends while the tab is open: logout, password change, a new login, the 11th login, or expiry | The server closes the socket. The page goes to the login. | #6, #7, #8, #14 |
+| The session ends while the tab is open: logout, password change, a new login, the 11th login, or expiry | Replaced and evicted sessions are invalidated after the database commit. Expiry is detected on the next ping unless cleanup closes the socket sooner. Invalidated sockets close with code `4001`, and the page goes to the login. | #6, #7, #8, #14, #15 |
+| ★ Send 25 WebSocket messages from one tab within 10 seconds | The first 20 pass the rate limiter. The next five are dropped, each with a "Too many messages." error. The connection stays open when the client reads normally. | #15 |
 | ★ Same user, three tabs | Every tab gets every message and notification | #6, #11 |
 | Message is not valid JSON, or has no `type` | The server sends `error`. The connection stays. | #6 |
 | Unknown `type` | `error` message | #6 |
@@ -303,6 +305,7 @@ Length counts **characters**, not bytes. An emoji is one character. The one exce
 |---|---|
 | ★ SQL in a field: `' OR 1=1 --`, `"; DROP TABLE users; --` | Saved as plain text. Every query uses `?`. |
 | ★ Change the `{id}` in a URL to another user's (IDOR) | `404` or `403`. Test it on every `{id}` route. |
+| ★ Check response headers through Caddy (#15) | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` and `Content-Security-Policy` are present. Normal application functionality works without CSP violations. |
 | Call a route without the cookie, with `curl` | `401` on every route except register, login, health and the OAuth routes |
 | Skip the page and send a forbidden action with `curl` | Refused. The rules live in `rules.go`, not in Vue. |
 | A cross-site form posts to our API | Blocked by `SameSite=Lax`. State-changing routes use `POST`, `PUT` or `DELETE`, never `GET`. |
@@ -314,6 +317,13 @@ Length counts **characters**, not bytes. An emoji is one character. The one exce
 | An image is served with a right `Content-Type` | Yes, and `X-Content-Type-Options: nosniff` |
 | Errors and logs | No password, hash, cookie value or SQL in an answer or a log |
 | Wrong email and wrong password at login | Same message, same status, similar time |
+
+### Known security limitations (#15)
+
+- Login rate limiting is in memory, per instance and per normalized email and client IP pair. It does not fully prevent distributed brute-force attacks. Forwarded client IP handling relies on the current trusted Caddy deployment architecture.
+- WebSocket session validation can cause contention on the global registry mutex. Session expiry is detected periodically at the next ping. Operations already in progress cannot be retroactively cancelled.
+- WebSocket rate limiting is per connection, not per user. Slow clients can still be disconnected with code `1013` if their outgoing buffer fills.
+- A large backlog of expired sessions can increase cleanup costs.
 
 ## 11. Data and cleanup (#2, #3, #5)
 
