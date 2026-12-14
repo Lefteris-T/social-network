@@ -226,7 +226,7 @@ Length counts **characters**, not bytes. An emoji is one character. The one exce
 | Case | Expected | Issue |
 |---|---|---|
 | ★ Connect to `/ws` without a login | Refused with `401`. No connection. | #6 |
-| ★ Connect from another origin | Refused. `CheckOrigin` is the default, never `return true`. | #6 |
+| ★ Connect from another origin | Refused. `CheckOrigin` allows only the same host or an origin in `APP_ORIGINS`, never `return true`. | #6, #16 |
 | The session ends while the tab is open: logout, password change, a new login, the 11th login, or expiry | The server closes the socket. The page goes to the login. | #6, #7, #8, #14 |
 | ★ Same user, three tabs | Every tab gets every message and notification | #6, #11 |
 | Message is not valid JSON, or has no `type` | The server sends `error`. The connection stays. | #6 |
@@ -306,7 +306,9 @@ Length counts **characters**, not bytes. An emoji is one character. The one exce
 | Call a route without the cookie, with `curl` | `401` on every route except register, login, health and the OAuth routes |
 | Skip the page and send a forbidden action with `curl` | Refused. The rules live in `rules.go`, not in Vue. |
 | A cross-site form posts to our API | Blocked by `SameSite=Lax`. State-changing routes use `POST`, `PUT` or `DELETE`, never `GET`. |
-| The WebSocket from another site | Refused by the origin check |
+| The WebSocket from another site | Refused by the origin check: only the same host or an origin in `APP_ORIGINS` |
+| A wrong or expired `Authorization: Bearer` token (desktop app, #16) | `401` "Login required.", as a wrong cookie |
+| `OPTIONS` (CORS preflight) from an origin outside the same host and outside `APP_ORIGINS` (#16) | `403` "Origin not allowed." No `Access-Control-Allow-*` header |
 | Image: `../../etc/passwd` as a name | `404` |
 | Image: the content is HTML but the name ends in `.png` | `415`. The type comes from the content. |
 | An image is served with a right `Content-Type` | Yes, and `X-Content-Type-Options: nosniff` |
