@@ -1498,6 +1498,7 @@ The hub tells each user who is online, among the users they may message.
 - [ ] Add `presenceOnline()`: the ids of the users with at least one open tab.
 - [ ] Add `presencePeers(userID)`: the online users with `canMessage(userID, id)`.
 - [ ] Never call `canMessage` while you hold `wsMu`. It reads the database.
+- [ ] Lock `presenceMu` around each presence step: a tab opens, a tab closes, `presenceRefresh`. Lock it before `wsMu`.
 - [ ] In `wsServe`, under `wsMu`: note whether this is the first tab of the user.
 - [ ] After the unlock, send `presence.list` to the new tab. An empty list is `[]`, never `null`.
 - [ ] For the first tab, also send `presence.online` to `presencePeers(userID)`.
