@@ -108,6 +108,8 @@ func wsServe(w http.ResponseWriter, r *http.Request) {
 		done:   make(chan struct{}),
 	}
 
+	presenceMu.Lock()
+	defer presenceMu.Unlock()
 	wsMu.Lock()
 	first := len(wsClients[userID]) == 0 // #17: the first tab means "online"
 	if wsClients[userID] == nil {
@@ -147,6 +149,8 @@ func (c *wsClient) stop(code int, reason string) {
 // remove takes the tab out of the map. When it was the last tab of the
 // user, the peers get presence.offline (#17), after the unlock.
 func (c *wsClient) remove() {
+	presenceMu.Lock()
+	defer presenceMu.Unlock()
 	wsMu.Lock()
 	tabs := wsClients[c.userID]
 	_, present := tabs[c]

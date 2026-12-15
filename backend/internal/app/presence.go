@@ -1,6 +1,9 @@
 package app
 
-import "sort"
+import (
+	"sort"
+	"sync"
+)
 
 // presence.go: who is online (#17). The hub tells each user which of the
 // users they may message (canMessage: an accepted follow, either way) have
@@ -14,6 +17,10 @@ import "sort"
 //
 // canMessage reads the database, so it is never called while wsMu is held:
 // a slow query would block every tab of every user.
+
+// presenceMu runs one presence step at a time, so an old offline never follows a new online.
+// Lock it before wsMu, never after.
+var presenceMu sync.Mutex
 
 type presenceListData struct {
 	UserIDs []int64 `json:"user_ids"`
@@ -63,6 +70,8 @@ func presenceSendList(userID int64) {
 // The follow handlers call it after a follow becomes accepted or an accepted
 // follow is removed, after their commit.
 func presenceRefresh(a, b int64) {
+	presenceMu.Lock()
+	defer presenceMu.Unlock()
 	presenceSendList(a)
 	presenceSendList(b)
 }
