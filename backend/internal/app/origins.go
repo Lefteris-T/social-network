@@ -1,6 +1,7 @@
 package app
 
 import (
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -57,6 +58,9 @@ func originAllowed(r *http.Request) bool {
 func withCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !originAllowed(r) {
+			if r.URL.Path == "/ws" {
+				log.Print("websocket upgrade rejected: origin not allowed")
+			}
 			writeError(w, http.StatusForbidden, "Origin not allowed.", nil)
 			return
 		}

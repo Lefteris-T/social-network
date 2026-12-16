@@ -1,8 +1,10 @@
 package app
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -398,6 +400,25 @@ func TestSecurityWebSocketOriginAndSize(t *testing.T) {
 	_, _, err = conn.ReadMessage()
 	if !websocket.IsCloseError(err, websocket.CloseMessageTooBig) {
 		t.Fatalf("expected close 1009: %v", err)
+	}
+}
+
+func TestSecurityRejectedWebSocketOriginLogged(t *testing.T) {
+	var output bytes.Buffer
+	previous := log.Writer()
+	log.SetOutput(&output)
+	t.Cleanup(func() { log.SetOutput(previous) })
+	r := httptest.NewRequest(http.MethodGet, "/ws", nil)
+	r.Header.Set("Origin", "http://secret.example")
+	w := httptest.NewRecorder()
+	withCORS(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("rejected request reached handler")
+	})).ServeHTTP(w, r)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("status %d, want 403", w.Code)
+	}
+	if !strings.Contains(output.String(), "websocket upgrade rejected") || strings.Contains(output.String(), "secret.example") {
+		t.Fatalf("unexpected log: %q", output.String())
 	}
 }
 
