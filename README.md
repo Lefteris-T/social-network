@@ -1,6 +1,6 @@
 # social-network
 
-![Status](https://img.shields.io/badge/Status-in_development-orange?&style=for-the-badge&logo=gitea&logoColor=white)
+![Status](https://img.shields.io/badge/Status-v1.0.0-green?&style=for-the-badge&logo=gitea&logoColor=white)
 ![Go](https://img.shields.io/badge/Go-1.22%2B-00ADD8?&style=for-the-badge&logo=go&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-golang--migrate-003B57?&style=for-the-badge&logo=sqlite&logoColor=white)
 ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?&style=for-the-badge&logo=vuedotjs&logoColor=white)
@@ -14,7 +14,7 @@
 A small Facebook for the Zone01 project [`social-network`](https://github.com/01-edu/public/tree/master/subjects/social-network): profiles, followers, posts, groups, events, notifications and chat.
 
 > **In short**
-> - **Status:** in development. The commands below work from issue #1 on. The demo logins work from #5 on.
+> - **Status:** version v1.0.0. The demo logins work from the first start.
 > - Start: `./scripts/docker.sh`, then open [http://localhost:3000](http://localhost:3000).
 > - Progress: the [milestones on Gitea](https://platform.zone01.gr/git/hmim/social-network/milestones). The work order is in [MILESTONES.md](docs/MILESTONES.md).
 
@@ -56,7 +56,7 @@ cd frontend && npm install && npm run dev      # http://localhost:5173
 
 ## Audit on a lab PC
 
-> Every audit question, step by step: [audit-walkthrough.md](docs/audit-walkthrough.md).
+> Every audit question, step by step: [Audit Board](https://claude.ai/artifact/9iBuwaKouwA8rkxN7Enu55). Our extras and the ★ edge cases: [Xtras Board](https://claude.ai/artifact/2naZd5wY2jAVzcc8B1dvQK).
 
 On a lab PC, `docker` is rootless Podman, with no `sudo`.
 
@@ -71,7 +71,7 @@ On a lab PC, `docker` is rootless Podman, with no `sudo`.
    ```
 2. Log in with the [demo accounts](#demo-accounts).
 5. List the tables and the migration version.   
-You see `5|0`. `.quit` closes the database.
+You see `8|0`. `.quit` closes the database.
    ```sql
    .tables
    SELECT version, dirty FROM schema_migrations;
@@ -109,12 +109,12 @@ From #5 on. Password `password123` for all:
 
 ## Documentation
 
-[PRD](docs/PRD.md) · [Milestones](docs/MILESTONES.md) · [Audit walkthrough](docs/audit-walkthrough.md) (draft) · [Audit Board](docs/boards/audit-board.html) · [Xtras Board](docs/boards/xtras-board.html)     
+[PRD](docs/PRD.md) · [Milestones](docs/MILESTONES.md) · [Audit Board](docs/boards/audit-board.html) · [Xtras Board](docs/boards/xtras-board.html)     
 [resources/](docs/resources/): the plan in Greek, the subject, the audit and the lab PC.
 
 ## Team
 
-[`hmim`](https://platform.zone01.gr/git/hmim) (lead) ·  [`kchatzian`](https://platform.zone01.gr/git/kchatzian) · [`ksokos`](https://platform.zone01.gr/git/ksokos) · [`ltzokas`](https://platform.zone01.gr/git/ltzokas)
+[`hmim`](https://platform.zone01.gr/git/hmim) (lead) ·  [`kchatzian`](https://platform.zone01.gr/git/kchatzian) · [`ksokos`](https://platform.zone01.gr/git/ksokos) · [`ltzokas`](https://platform.zone01.gr/git/ltzokas) · [`asofia`](https://platform.zone01.gr/git/asofia)
 
 ## License
 

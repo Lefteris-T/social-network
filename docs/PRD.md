@@ -11,7 +11,7 @@ What we build, what it must do to pass the audit, and what we do not build.
 | | |
 |---|---|
 | **Project** | 01-edu `social-network` (mandatory): [`intra.md`](resources/intra.md) |
-| **Audit** | [`audit.md`](resources/audit.md). Step by step in [`audit-walkthrough.md`](audit-walkthrough.md). Team boards, made in #13 as standalone HTML with shared online links: **Audit Board** (every audit question) and **Xtras Board** (our extras and the ★ edge cases). Links: added in #13 |
+| **Audit** | [`audit.md`](resources/audit.md). Team boards, made in #13 as standalone HTML with shared online links: [**Audit Board**](https://claude.ai/artifact/9iBuwaKouwA8rkxN7Enu55) (every audit question) and [**Xtras Board**](https://claude.ai/artifact/2naZd5wY2jAVzcc8B1dvQK) (our extras and the ★ edge cases). The offline files are in `docs/boards/`. |
 | **Plan** | [`plan.md`](resources/plan.md), in Greek, with file tree and issues |
 | **Team** | `hmim` (lead and review), `kchatzian`, `ksokos`, `ltzokas` |
 | **Stack** | Go 1.22+ · SQLite (`mattn/go-sqlite3`) · golang-migrate · `gorilla/websocket` · bcrypt · Vue 3 · Quasar 2 · Pinia · Caddy · Docker |
@@ -259,7 +259,7 @@ Rules:
 
 ## 4. Requirements
 
-Most requirements come from the subject ([`intra.md`](resources/intra.md)) and the audit ([`audit.md`](resources/audit.md)). The full list is in [`audit-walkthrough.md`](audit-walkthrough.md): every audit question and every subject requirement. #13 updates it, and creates the Audit Board and the Xtras Board for the team. This is the short version.
+Most requirements come from the subject ([`intra.md`](resources/intra.md)) and the audit ([`audit.md`](resources/audit.md)). The full list is on the [Audit Board](https://claude.ai/artifact/9iBuwaKouwA8rkxN7Enu55): every audit question and every subject requirement. #13 creates it, and the Xtras Board, for the team. This is the short version.
 
 | Area | What it covers | Source | Issue |
 |---|---|---|---|
@@ -296,11 +296,11 @@ The project is done when this holds on a lab PC, from a fresh clone of `main`:
 | 1 | `./scripts/docker.sh` starts both containers. `docker ps -a --size` shows `backend` and `frontend`, both with a size above zero. |
 | 2 | http://localhost:3000 opens the app. |
 | 3 | `docker exec -it backend sqlite3 /data/social-network.db`, then `.tables`, shows every table. `SELECT version, dirty FROM schema_migrations;` shows the migrations. |
-| 4 | Every functional audit question passes on the shared **Audit Board** (Link: to add when #13 creates it), with three windows and the demo accounts. |
+| 4 | Every functional audit question passes on the shared [**Audit Board**](https://claude.ai/artifact/9iBuwaKouwA8rkxN7Enu55), with three windows and the demo accounts. |
 | 5 | Every bonus question can be shown. |
 | 6 | `gofmt`, `go vet` and `go test` pass. |
 | 7 | The README and these docs match the finished project. |
-| 8 | Every step of the shared **Xtras Board** (link added in #13) passes: edit and delete, delete and leave a group, typing, unread counts and the ★ edge cases. |
+| 8 | Every step of the shared [**Xtras Board**](https://claude.ai/artifact/2naZd5wY2jAVzcc8B1dvQK) passes: edit and delete, delete and leave a group, typing, unread counts and the ★ edge cases. |
 
 ---
 

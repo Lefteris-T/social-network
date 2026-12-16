@@ -1153,15 +1153,6 @@ The whole audit passes on a lab PC, and version v1.0.0 is on Gitea.
 
 ***
 
-##### `docs/audit-walkthrough.md`
-- [ ] Rewrite it for three browsers: helen, kostas and lefteris. Optional template (private repo): [audit-walkthrough.md](https://platform.zone01.gr/git/hmim/graphql/src/branch/main/docs/audit-walkthrough.md).
-- [ ] Keep every question of [audit.md](resources/audit.md), in its order. Use the names the running app shows.
-- [ ] Start from a clean seed: `docker compose down -v`, then `./scripts/docker.sh`.
-- [ ] Register one new account, only for the register check.
-- [ ] ST2 and B1 match the code: every migration file, and the GitHub flow of #7. A new email opens the register form. A known email links after one password login.
-
-***
-
 ##### `docs/boards/audit-board.html`, `docs/boards/xtras-board.html`
 - [ ] Make each board one standalone HTML file, with its CSS and JavaScript inside. Load nothing from the network.
 - [ ] Write the instructions in Greek. Follow the board rules in the #13 row of [plan.md → Τα 15 issues](resources/plan.md#τα-15-issues).
@@ -1179,7 +1170,7 @@ The whole audit passes on a lab PC, and version v1.0.0 is on Gitea.
 
 ##### Board links (`README.md`, `docs/PRD.md`)
 - [ ] Publish each board as a claude.ai artifact, with a share link. hmim does this step.
-- [ ] In `README.md`, under "Audit on a lab PC", replace the `audit-walkthrough.md` link with both links.
+- [ ] In `README.md`, under "Audit on a lab PC", add both links.
 - [ ] Check that the Documentation table of `README.md` opens both offline files.
 - [ ] Add both links to `docs/PRD.md`: the table at the top, and acceptance checks 4 and 8.
 
