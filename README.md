@@ -95,6 +95,61 @@ docker compose down                    # stop, keep data
 docker compose down -v                 # stop, delete data
 ```
 
+## Audit commands
+
+Extra commands for the questions in [audit.md](docs/resources/audit.md).
+Each comment names the audit section and the question.
+
+### Docker
+
+```bash
+# Docker: "two containers (backend and frontend)". Only this project:
+docker compose ps
+
+# Docker: "access the social network application through your web browser". Prints 200:
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000
+
+# Bonus: "a script to build the images and containers". Shows the two images:
+docker images | grep social-network
+
+# Database: "Is SQLite being used". Shows social-network.db:
+docker exec backend ls -l /data
+
+# Posts: "include an image (JPG or PNG) or a GIF". Lists the uploaded files:
+docker exec backend ls /data/uploads
+```
+
+### SQLite
+
+Open the database with `docker exec -it backend sqlite3 /data/social-network.db`. Then:
+
+```sql
+.headers on
+.mode column
+
+-- Database: "submit data to be added to it". The newest post is yours:
+SELECT id, author_id, privacy, image FROM posts ORDER BY id DESC LIMIT 3;
+
+-- Authentication: "Does the app implement sessions". One row per login:
+SELECT user_id, expires_at FROM sessions;
+
+-- Authentication: "Are the correct form elements being used in the registration".
+-- The columns are the form fields:
+.schema users
+
+-- Authentication: "save the registered user to the database":
+SELECT id, email, is_public FROM users;
+
+-- Authentication: "Did the app detect if the email/user is already present". Every count is 1:
+SELECT email, count(*) FROM users GROUP BY email;
+
+-- Notifications: the follow request, the group invitation, the group entering request
+-- and the event creation (follow_request, group_invite, group_request, group_event):
+SELECT user_id, type, read FROM notifications ORDER BY id DESC LIMIT 4;
+
+.quit
+```
+
 ## Demo accounts
 
 From #5 on. Password `password123` for all:  
