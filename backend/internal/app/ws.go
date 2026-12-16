@@ -31,8 +31,8 @@ const (
 	wsWriteWait           = 10 * time.Second // The longest time one write may take.
 	wsMaxMessage          = 16 << 10         // 16 KB: a longer message closes the tab.
 	wsSendBuffer          = 64               // Messages waiting for a tab. Full: the tab is too slow.
-	wsCloseLogout         = 4001
-	wsSessionCheckTimeout = 2 * time.Second // The browser opens /login on this close code.
+	wsCloseLogout         = 4001             // The browser opens /login on this close code.
+	wsSessionCheckTimeout = 2 * time.Second
 	wsMessageLimit        = 20
 	wsMessageWindow       = 10 * time.Second
 )

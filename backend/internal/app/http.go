@@ -297,7 +297,6 @@ func sessionCreate(w http.ResponseWriter, r *http.Request, userID int64) bool {
 	}
 
 	// Delete expired sessions.
-	// Delete expired sessions.
 	err = deleteSessions(`
     DELETE FROM sessions
     WHERE expires_at <= CURRENT_TIMESTAMP
@@ -332,7 +331,6 @@ func sessionCreate(w http.ResponseWriter, r *http.Request, userID int64) bool {
 		return false
 	}
 
-	// Keep the new session and the nine newest existing sessions.
 	// Keep the new session and the nine newest existing sessions.
 	err = deleteSessions(`
     DELETE FROM sessions
