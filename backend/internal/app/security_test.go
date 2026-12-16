@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -258,6 +259,7 @@ func TestSecurityWebSocketRateIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Close()
+	checkInitialPresence(t, c)
 	for i := 0; i < 25; i++ {
 		if err := c.WriteMessage(websocket.TextMessage, []byte("bad")); err != nil {
 			t.Fatal(err)
@@ -310,6 +312,7 @@ func TestSecurityWebSocketOriginAndSize(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close()
+	checkInitialPresence(t, conn)
 	if err := conn.WriteMessage(websocket.TextMessage, []byte(strings.Repeat("x", 20000))); err != nil {
 		t.Fatal(err)
 	}
@@ -317,5 +320,19 @@ func TestSecurityWebSocketOriginAndSize(t *testing.T) {
 	_, _, err = conn.ReadMessage()
 	if !websocket.IsCloseError(err, websocket.CloseMessageTooBig) {
 		t.Fatalf("expected close 1009: %v", err)
+	}
+}
+
+func checkInitialPresence(t *testing.T, conn *websocket.Conn) {
+	t.Helper()
+	if err := conn.SetReadDeadline(time.Now().Add(3 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	var message wsMessage
+	if err := conn.ReadJSON(&message); err != nil {
+		t.Fatal(err)
+	}
+	if message.Type != "presence.list" || !json.Valid(message.Data) {
+		t.Fatalf("expected presence.list, got %+v", message)
 	}
 }
