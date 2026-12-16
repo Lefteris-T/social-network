@@ -321,6 +321,7 @@ Length counts **characters**, not bytes. An emoji is one character. The one exce
 ### Known security limitations (#15)
 
 - Login rate limiting is in memory, per instance and per normalized email and client IP pair. It does not fully prevent distributed brute-force attacks. Forwarded client IP handling relies on the current trusted Caddy deployment architecture.
+- At capacity, the login limiter evicts an idle entry, preferring the requesting IP; an evicted lockout no longer protects that pair. If every entry has an attempt in flight, new pairs are temporarily refused.
 - WebSocket session validation can cause contention on the global registry mutex. Session expiry is detected periodically at the next ping. Operations already in progress cannot be retroactively cancelled.
 - WebSocket rate limiting is per connection, not per user. Slow clients can still be disconnected with code `1013` if their outgoing buffer fills.
 - A large backlog of expired sessions can increase cleanup costs.

@@ -65,6 +65,22 @@ func TestSecuritySessionInvalidation(t *testing.T) {
 			t.Fatalf("rows=%d err=%v", n, err)
 		}
 	})
+	t.Run("bearer session replacement", func(t *testing.T) {
+		setupApp(t)
+		old := reviewCreate(t, "")
+		tab := reviewTab(t, old)
+		r := httptest.NewRequest(http.MethodPost, "/", nil)
+		r.Header.Set("Authorization", "Bearer "+old)
+		w := httptest.NewRecorder()
+		if !sessionCreate(w, r, testUserID) {
+			t.Fatalf("session creation failed: %d", w.Code)
+		}
+		reviewClosed(t, tab, true)
+		var count int
+		if err := db.QueryRow("SELECT count(*) FROM sessions WHERE token = ?", old).Scan(&count); err != nil || count != 0 {
+			t.Fatalf("old bearer sessions: %d, error: %v", count, err)
+		}
+	})
 	t.Run("eleventh", func(t *testing.T) {
 		setupApp(t)
 		first := reviewCreate(t, "")
@@ -201,6 +217,68 @@ func TestSecurityLoginRateLimit(t *testing.T) {
 		if i == 5 && w.Header().Get("Retry-After") == "" {
 			t.Fatal("missing Retry-After")
 		}
+	}
+}
+
+func TestSecurityLoginCapacity(t *testing.T) {
+	setupApp(t)
+	loginMu.Lock()
+	previous, previousCleanup := loginAttempts, loginLastCleanup
+	loginAttempts = make(map[loginKey]*loginAttempt, loginMaxEntries)
+	loginLastCleanup = time.Now()
+	t.Cleanup(func() {
+		loginMu.Lock()
+		loginAttempts, loginLastCleanup = previous, previousCleanup
+		loginMu.Unlock()
+	})
+	now := time.Now()
+	for i := 0; i < loginMaxEntries; i++ {
+		key := loginKey{email: fmt.Sprintf("user%d@example.invalid", i), ip: "192.0.2.1"}
+		loginAttempts[key] = &loginAttempt{failures: 1, expiresAt: now.Add(loginWindow)}
+	}
+	protected := loginKey{email: "pending@example.invalid", ip: "192.0.2.1"}
+	delete(loginAttempts, loginKey{email: "user0@example.invalid", ip: "192.0.2.1"})
+	loginAttempts[protected] = &loginAttempt{inFlight: 1, expiresAt: now.Add(time.Second)}
+	loginMu.Unlock()
+
+	body := `{"email":"helen@test.com","password":"password123"}`
+	r := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(body))
+	r.RemoteAddr = "192.0.2.2:1234"
+	w := httptest.NewRecorder()
+	authLogin(w, r)
+	if w.Code != http.StatusOK {
+		t.Fatalf("valid login at capacity: status %d, body %s", w.Code, w.Body.String())
+	}
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	if len(loginAttempts) > loginMaxEntries {
+		t.Fatalf("limiter has %d entries", len(loginAttempts))
+	}
+	if loginAttempts[protected] == nil || loginAttempts[protected].inFlight != 1 {
+		t.Fatal("in-flight reservation was evicted")
+	}
+}
+
+func TestSecurityLoginMakeRoom(t *testing.T) {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	previous := loginAttempts
+	defer func() { loginAttempts = previous }()
+	now := time.Now()
+	other := loginKey{email: "other", ip: "192.0.2.2"}
+	same := loginKey{email: "same", ip: "192.0.2.1"}
+	pending := loginKey{email: "pending", ip: "192.0.2.1"}
+	loginAttempts = map[loginKey]*loginAttempt{
+		other:   {failures: 5, expiresAt: now.Add(time.Minute)},
+		same:    {failures: 1, expiresAt: now.Add(2 * time.Minute)},
+		pending: {inFlight: 1, expiresAt: now},
+	}
+	if !loginMakeRoom(same.ip) || loginAttempts[same] != nil || loginAttempts[other] == nil || loginAttempts[pending] == nil {
+		t.Fatal("expected the idle same-IP entry to be evicted")
+	}
+	delete(loginAttempts, other)
+	if loginMakeRoom(same.ip) || loginAttempts[pending] == nil {
+		t.Fatal("in-flight entries must not be evicted")
 	}
 }
 func TestSecurityRegistrationAfterInvalidation(t *testing.T) {

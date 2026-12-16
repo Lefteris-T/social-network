@@ -99,6 +99,33 @@ func loginCleanup(now time.Time) {
 	loginLastCleanup = now
 }
 
+// loginMakeRoom evicts the oldest idle entry, preferring this client IP.
+// The caller must hold loginMu. In-flight reservations are never evicted.
+func loginMakeRoom(ip string) bool {
+	var oldest, sameIP loginKey
+	var oldestAttempt, sameIPAttempt *loginAttempt
+	for key, attempt := range loginAttempts {
+		if attempt.inFlight != 0 {
+			continue
+		}
+		if oldestAttempt == nil || attempt.expiresAt.Before(oldestAttempt.expiresAt) {
+			oldest, oldestAttempt = key, attempt
+		}
+		if key.ip == ip && (sameIPAttempt == nil || attempt.expiresAt.Before(sameIPAttempt.expiresAt)) {
+			sameIP, sameIPAttempt = key, attempt
+		}
+	}
+	if sameIPAttempt != nil {
+		delete(loginAttempts, sameIP)
+		return true
+	}
+	if oldestAttempt != nil {
+		delete(loginAttempts, oldest)
+		return true
+	}
+	return false
+}
+
 func loginBegin(key loginKey) (*loginAttempt, time.Duration, bool) {
 	loginMu.Lock()
 	defer loginMu.Unlock()
@@ -110,8 +137,8 @@ func loginBegin(key loginKey) (*loginAttempt, time.Duration, bool) {
 	attempt := loginAttempts[key]
 
 	if attempt == nil {
-		if len(loginAttempts) >= loginMaxEntries {
-			return nil, loginCleanupInterval, false
+		if len(loginAttempts) >= loginMaxEntries && !loginMakeRoom(key.ip) {
+			return nil, time.Second, false
 		}
 
 		attempt = &loginAttempt{
